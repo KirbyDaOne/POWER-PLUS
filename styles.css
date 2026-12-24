@@ -177,3 +177,21 @@
   .power-update-button{padding:7px 8px;min-height:36px;font-size:8px;letter-spacing:.2px;gap:4px}
   .power-update-button span:first-child{font-size:15px}
 }
+
+
+/* POWER+ — recuperar dorado metálico en POWER FLAG LEAGUE del título principal */
+.hero h1 span:last-of-type {
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    #f6e7b2 0%,
+    #d8b65d 28%,
+    #b88c32 52%,
+    #e6cc83 76%,
+    #c19a48 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
+}
