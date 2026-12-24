@@ -133,4 +133,77 @@ document.getElementById('detailContent').addEventListener('click',e=>{
 document.querySelectorAll('[data-tab="stats"]').forEach(b=>b.textContent='Líderes');document.querySelectorAll('[data-module="stats"] h3').forEach(h=>h.textContent='Líderes');document.querySelectorAll('[data-module="stats"] p').forEach(p=>p.textContent='Consulta la clasificación estadística de cada torneo y categoría.');
 document.querySelectorAll('[data-module]').forEach(card=>card.addEventListener('click',()=>{requestedTab=card.dataset.module;const labels={calendar:'Calendario',teams:'Equipos',stats:'Líderes',standings:'Standings'};const status=document.getElementById('connectionStatus');status.textContent=`Elegiste ${labels[requestedTab]}. Ahora selecciona el torneo que deseas consultar.`;status.hidden=false;document.getElementById('torneos').scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('[data-open]').forEach(b=>b.classList.add('module-choice-target'));}));
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{requestedTab=null;showDetail(b.dataset.tab)});document.getElementById('backToTournaments').onclick=()=>{document.getElementById('detalle').hidden=true;document.getElementById('torneos').scrollIntoView({behavior:'smooth'})};
-refresh();if(client){client.channel('public-pfl-updates').on('postgres_changes',{event:'*',schema:'public'},()=>refresh()).subscribe();}if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+refresh();
+if(client){client.channel('public-pfl-updates').on('postgres_changes',{event:'*',schema:'public'},()=>refresh()).subscribe();}
+
+// POWER+ PWA updates: check the worker and published app assets without reinstalling.
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      await registration.update();
+
+      let reloadingForController = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloadingForController) return;
+        reloadingForController = true;
+        window.location.reload();
+      });
+
+      // Detect changes to public app files even when sw.js itself did not change.
+      const watchedFiles = ['./index.html', './app.js', './styles.css', './manifest.webmanifest'];
+      const storageKey = 'power-plus-public-asset-signatures-v1';
+      const readSignatures = async () => {
+        const signatures = {};
+        for (const file of watchedFiles) {
+          try {
+            const response = await fetch(file, { method: 'HEAD', cache: 'no-store' });
+            if (!response.ok) continue;
+            signatures[file] = response.headers.get('etag') || response.headers.get('last-modified') || '';
+          } catch (_) {}
+        }
+        return signatures;
+      };
+
+      const currentSignatures = await readSignatures();
+      const previousRaw = localStorage.getItem(storageKey);
+      if (previousRaw) {
+        try {
+          const previous = JSON.parse(previousRaw);
+          const changed = Object.keys(currentSignatures).some(file =>
+            previous[file] && currentSignatures[file] && previous[file] !== currentSignatures[file]
+          );
+          if (changed) {
+            localStorage.setItem(storageKey, JSON.stringify(currentSignatures));
+            window.location.reload();
+            return;
+          }
+        } catch (_) {}
+      }
+      if (Object.keys(currentSignatures).length) {
+        localStorage.setItem(storageKey, JSON.stringify(currentSignatures));
+      }
+
+      // Check periodically while the app remains open; the browser will fetch
+      // updated files and reload only when a published asset signature changes.
+      window.setInterval(async () => {
+        const latest = await readSignatures();
+        const savedRaw = localStorage.getItem(storageKey);
+        if (!Object.keys(latest).length || !savedRaw) return;
+        try {
+          const saved = JSON.parse(savedRaw);
+          const changed = Object.keys(latest).some(file =>
+            saved[file] && latest[file] && saved[file] !== latest[file]
+          );
+          if (changed) {
+            localStorage.setItem(storageKey, JSON.stringify(latest));
+            window.location.reload();
+          }
+        } catch (_) {}
+        registration.update().catch(() => {});
+      }, 5 * 60 * 1000);
+    } catch (error) {
+      console.warn('No se pudo comprobar la actualización de POWER+:', error);
+    }
+  });
+}

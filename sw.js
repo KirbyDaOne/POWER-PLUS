@@ -1,4 +1,4 @@
-const CACHE_NAME = 'power-plus-static-v3';
+const CACHE_NAME = 'power-plus-static-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -33,59 +33,29 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-
-  // Never intercept writes, Supabase/API traffic, or other origins.
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always check the network first for CSS so published visual updates
-  // reach installed devices. Fall back to the cached stylesheet offline.
-  if (url.pathname.endsWith('/styles.css') || url.pathname === '/styles.css') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
+  // Never cache local administration pages or their scripts.
+  if (/\/(admin\.html|admin\.js|reset-password\.html)$/.test(url.pathname)) return;
 
-  // For page navigation, prefer the newest online page; use the cached
-  // app shell only when the network is unavailable.
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  // Other static same-origin assets: cache first, then network.
+  // Network-first for every public same-origin GET resource. This makes
+  // updated HTML, CSS, JavaScript, icons and manifest available on next fetch.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(request).then((response) => {
+    fetch(request)
+      .then((response) => {
         if (response && response.ok && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(request).then((cached) => {
+        if (cached) return cached;
+        if (request.mode === 'navigate') return caches.match('./index.html');
+        return Response.error();
+      }))
   );
 });
