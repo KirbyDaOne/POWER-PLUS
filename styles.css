@@ -195,3 +195,61 @@
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
 }
+
+
+/* POWER+ iPhone safe-area and compact mobile layout refinements */
+@supports (padding: max(0px)) {
+  .topbar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(66px + env(safe-area-inset-top));
+    min-height: calc(66px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .brand-copy { min-width: 0; }
+  .brand-copy b, .brand-copy small { white-space: nowrap; }
+  .power-update-button { flex: 0 0 auto; white-space: nowrap; }
+  .tournament-total-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+  }
+  .tournament-total-row > strong {
+    display: block;
+    width: 100%;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .tournament-total-row > span {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .match-result-card { width: 100%; min-width: 0; }
+  .match-result-main, .match-result-main > small,
+  .match-result-main > strong { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 390px) {
+  .topbar { gap: 4px; }
+  .brand-logo { width: 38px; height: 38px; }
+  .brand-copy b { font-size: 11px; letter-spacing: .7px; }
+  .brand-copy small { font-size: 6px; letter-spacing: .8px; }
+  .power-update-button { padding: 6px 7px; font-size: 7px; }
+}
