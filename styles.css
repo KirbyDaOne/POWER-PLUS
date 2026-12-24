@@ -134,3 +134,21 @@
 
 /* Indica visualmente qué hacer después de elegir un módulo desde las tarjetas inferiores. */
 .tournament-card.module-choice-target{border-color:#d8b34f;box-shadow:0 0 0 2px rgba(216,179,79,.18);}
+
+
+/* POWER+ hero title: subtle minimalist metallic gold */
+.hero h1 span:nth-of-type(2) {
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    #f6e7b2 0%,
+    #d8b65d 28%,
+    #b88c32 52%,
+    #e6cc83 76%,
+    #c19a48 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
+}
