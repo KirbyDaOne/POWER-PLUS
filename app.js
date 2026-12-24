@@ -17,7 +17,7 @@ function showDetail(tab){activeTab=tab;teamView=null;document.querySelectorAll('
   const rows=games.filter(g=>g.tournament_id===selected).sort((a,b)=>(a.game_date||'').localeCompare(b.game_date||'')||(a.game_time||'').localeCompare(b.game_time||''));
   const phaseLabel=g=>g.match_type==='makeup'?`REPOSICIÓN · JORNADA ${g.round_number||'POR DEFINIR'}`:g.match_type==='playoffs'?'PLAYOFFS':g.match_type==='semifinal'?'SEMIFINAL':g.match_type==='final'?'FINAL':`JORNADA ${g.round_number||'POR DEFINIR'}`;
   const groups={};rows.forEach(g=>{const phase=g.match_type||'regular';const key=phase==='regular'||phase==='makeup'?`${g.category||'Categoría'} · ${phaseLabel(g)}`:`${g.category||'Categoría'} · ${phaseLabel(g)}`;(groups[key]??=[]).push(g);});
-  el.innerHTML=rows.length?`<div class="data-list">${Object.entries(groups).map(([heading,list])=>`<section style="margin-bottom:22px"><h3 style="margin:10px 0">${esc(heading)}</h3>${list.map(g=>{const final=g.status==='completed'&&g.home_score!==null&&g.home_score!==undefined&&g.away_score!==null&&g.away_score!==undefined;const cancelled=g.status==='cancelled';return `<article class="data-row"><div><strong>${esc(g.home_team_name)} vs ${esc(g.away_team_name)}</strong><small>${esc(g.game_date||'Fecha pendiente')} · ${esc(g.game_time||'Horario pendiente')} · CAMPO ${esc(g.field_name||'Pendiente')}</small><small style="display:block;margin-top:5px;font-weight:700;color:${cancelled?'#e3a0a0':final?'#9bd6a8':'#e8c77a'}">${cancelled?'CANCELADO':final?'FINALIZADO':'PENDIENTE'}</small></div><div style="text-align:right"><div class="score">${final?`${g.home_score} : ${g.away_score}`:'— : —'}</div>${final?(Number(g.home_score)>Number(g.away_score)?`<small class="final-result-label">GANADOR: ${esc(g.home_team_name)}</small>`:Number(g.away_score)>Number(g.home_score)?`<small class="final-result-label">GANADOR: ${esc(g.away_team_name)}</small>`:'<small class="final-result-label">EMPATE</small>'):''}</div></article>`}).join('')}</section>`).join('')}</div>`:'<div class="empty-state"><b>Calendario próximamente</b>Aún no hay partidos publicados.</div>';
+  el.innerHTML=rows.length?`<div class="data-list">${Object.entries(groups).map(([heading,list])=>`<section style="margin-bottom:22px"><h3 style="margin:10px 0">${esc(heading)}</h3>${list.map(g=>{const final=g.status==='completed'&&g.home_score!==null&&g.home_score!==undefined&&g.away_score!==null&&g.away_score!==undefined;const cancelled=g.status==='cancelled';const expelled=stats.filter(s=>s.match_id===g.id&&s.ejected);return `<article class="data-row match-result-card"><div class="match-result-main"><strong>${esc(g.home_team_name)} vs ${esc(g.away_team_name)}</strong><small>${esc(g.game_date||'Fecha pendiente')} · ${esc(g.game_time||'Horario pendiente')} · CAMPO ${esc(g.field_name||'Pendiente')}</small>${Array.isArray(g.officials)&&g.officials.filter(Boolean).length?`<small class="match-officials"><strong>OFICIALES DEL PARTIDO:</strong> ${g.officials.filter(Boolean).map(esc).join(' · ')}</small>`:''}${expelled.length?`<div class="match-expulsions"><strong>EXPULSADO${expelled.length>1?'S':''}:</strong> ${expelled.map(s=>`${esc(s.player||'Jugador')} · ${esc(s.team||'Equipo')}`).join(' / ')}</div>`:''}<small class="match-status ${cancelled?'is-cancelled':final?'is-final':'is-pending'}">${cancelled?'CANCELADO':final?'FINALIZADO':'PENDIENTE'}</small></div><div class="match-result-score" style="text-align:right"><div class="score">${final?`${g.home_score} : ${g.away_score}`:'— : —'}</div>${final?(Number(g.home_score)>Number(g.away_score)?`<small class="final-result-label">GANADOR: ${esc(g.home_team_name)}</small>`:Number(g.away_score)>Number(g.home_score)?`<small class="final-result-label">GANADOR: ${esc(g.away_team_name)}</small>`:'<small class="final-result-label">EMPATE</small>'):''}</div></article>`}).join('')}</section>`).join('')}</div>`:'<div class="empty-state"><b>Calendario próximamente</b>Aún no hay partidos publicados.</div>';
  }
  if(tab==='teams'){teamView=null;const rows=teams.filter(t=>t.tournament_id===selected);el.innerHTML=rows.length?`<div class="data-list">${rows.map(t=>`<button type="button" class="data-row team-open" data-team="${esc(t.id)}" style="width:100%;text-align:left;cursor:pointer;color:inherit;background:transparent;border:0"><div style="display:flex;align-items:center;gap:16px">${t.display_logo?`<img src="${esc(t.display_logo)}" alt="Escudo de ${esc(t.display_name)}" loading="lazy" style="width:68px;height:68px;object-fit:contain;flex:0 0 68px">`:`<span aria-hidden="true" style="width:68px;height:68px;flex:0 0 68px;border-radius:12px;background:#20242b;display:grid;place-items:center;color:#aeb8c5;font-size:12px">PFL</span>`}<span><strong>${esc(t.display_name)}</strong><small>${esc(t.category||'Categoría pendiente')} · Ver plantilla →</small></span></div></button>`).join('')}</div>`:'<div class="empty-state"><b>Sin equipos publicados</b>Los equipos inscritos aparecerán aquí.</div>';}
  if(tab==='stats') renderLeaders(el);
@@ -99,7 +99,7 @@ async function openPlayer(playerId,membershipId){
  const [playerRes,membershipRes,statsRes,awardRes,championshipRes,leadershipRes,tournamentRes]=await Promise.all([
   client.from('players').select('id,full_name,jersey_number,photo_url,player_status').eq('id',playerId).maybeSingle(),
   client.from('player_team_memberships').select('id,team_id,tournament_id,category,position,start_date,end_date,teams(name)').eq('player_id',playerId).order('start_date',{ascending:true}),
-  client.from('player_match_stats').select('id,match_id,team_id,passing_touchdowns,rushing_touchdowns,receiving_touchdowns,touchdowns,interceptions,sacks,matches!inner(id,tournament_id,category,round_number,match_type,game_date,status,home_team_id,away_team_id),teams(name)').eq('player_id',playerId),
+  client.from('player_match_stats').select('id,match_id,team_id,passing_touchdowns,rushing_touchdowns,receiving_touchdowns,touchdowns,interceptions,sacks,ejected,matches!inner(id,tournament_id,category,round_number,match_type,game_date,status,home_team_id,away_team_id),teams(name)').eq('player_id',playerId),
   client.from('playmaker_awards').select('id,match_id,team_id,official_name,awarded_at,matches(tournament_id,category,round_number,game_date),teams(name)').eq('player_id',playerId),
   client.from('player_championships').select('id,tournament_id,team_id,category,awarded_date,notes,teams(name)').eq('player_id',playerId),
   client.from('player_stat_leaderships').select('id,tournament_id,team_id,category,stat_key,stat_label,stat_value,scope,awarded_date,teams(name)').eq('player_id',playerId),
@@ -110,17 +110,17 @@ async function openPlayer(playerId,membershipId){
  const p=playerRes.data;if(!p){el.innerHTML='<div class="empty-state">No se encontró el jugador.</div>';return;}
  const memberships=membershipRes.data||[],rows=statsRes.data||[],awards=awardRes.data||[],championships=championshipRes.data||[],leaderships=leadershipRes.data||[],tournamentMap=Object.fromEntries((tournamentRes.data||[]).map(t=>[t.id,t]));
  const sum=(list,key)=>list.reduce((n,x)=>n+Number(x[key]||0),0);
- const career={games:new Set(rows.map(x=>x.match_id)).size,pass:sum(rows,'passing_touchdowns'),rush:sum(rows,'rushing_touchdowns'),recv:sum(rows,'receiving_touchdowns'),td:sum(rows,'passing_touchdowns')+sum(rows,'receiving_touchdowns')+sum(rows,'rushing_touchdowns'),ints:sum(rows,'interceptions'),sacks:sum(rows,'sacks')};
+ const career={games:new Set(rows.map(x=>x.match_id)).size,pass:sum(rows,'passing_touchdowns'),rush:sum(rows,'rushing_touchdowns'),recv:sum(rows,'receiving_touchdowns'),td:sum(rows,'passing_touchdowns')+sum(rows,'receiving_touchdowns')+sum(rows,'rushing_touchdowns'),ints:sum(rows,'interceptions'),sacks:sum(rows,'sacks'),ejections:rows.filter(x=>x.ejected).length};
  const byKey=new Map();
  rows.forEach(r=>{const m=r.matches||{};const key=[m.tournament_id,m.category,r.team_id].join('|');if(!byKey.has(key))byKey.set(key,{tournament_id:m.tournament_id,category:m.category,team_id:r.team_id,team_name:r.teams?.name||'Equipo',rows:[]});byKey.get(key).rows.push(r);});
  const groups=[...byKey.values()].sort((a,b)=>{const ta=tournamentMap[a.tournament_id]||{},tb=tournamentMap[b.tournament_id]||{};return Number(tb.season||0)-Number(ta.season||0)||(ta.name||'').localeCompare(tb.name||'');});
  const membershipHtml=memberships.length?`<div class="data-list">${memberships.map(m=>{const t=tournamentMap[m.tournament_id]||m.tournaments||{};return `<article class="data-row"><div><strong>${esc(t.name||'Torneo')} · ${esc(t.season||'')}</strong><small>${esc(m.teams?.name||'Equipo')} · ${esc(m.category||'Categoría')} · ${esc(m.position||'Posición pendiente')} · Inicio: ${esc(m.start_date||'Sin fecha')} · Fin: ${esc(m.end_date||'Participación vigente')}</small></div></article>`}).join('')}</div>`:'<p class="empty-state">Todavía no hay inscripciones registradas.</p>';
- const statsHtml=groups.length?groups.map(g=>{const t=tournamentMap[g.tournament_id]||{};const rounds=new Map();g.rows.forEach(r=>{const m=r.matches||{};const round=m.round_number?`JORNADA ${m.round_number}`:(m.match_type||'PARTIDO').toUpperCase();if(!rounds.has(round))rounds.set(round,[]);rounds.get(round).push(r);});const total={pass:sum(g.rows,'passing_touchdowns'),rush:sum(g.rows,'rushing_touchdowns'),recv:sum(g.rows,'receiving_touchdowns'),td:sum(g.rows,'passing_touchdowns')+sum(g.rows,'receiving_touchdowns')+sum(g.rows,'rushing_touchdowns'),ints:sum(g.rows,'interceptions'),sacks:sum(g.rows,'sacks')};return `<details class="data-row" style="display:block"><summary style="cursor:pointer"><strong>${esc(t.name||'Torneo')} ${esc(t.season||'')}</strong><small style="display:block">${esc(g.team_name)} · ${esc(g.category||'Categoría')} · ${g.rows.length} registros de partido</small><small style="display:block">${total.td} TOUCHDOWNS TOTALES · ${total.ints} INTERCEPCIONES · ${total.sacks} CAPTURAS</small></summary><div class="data-list" style="margin-top:12px"><article class="data-row"><strong>ACUMULADO DEL TORNEO</strong><span>${total.pass} pases TD · ${total.rush} carreras TD · ${total.recv} TD recepción · ${total.td} TOUCHDOWNS TOTALES · ${total.ints} INTERCEPCIONES · ${total.sacks} CAPTURAS</span></article>${[...rounds.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(([round,list])=>`<section><h4>${esc(round)}</h4>${list.sort((a,b)=>(a.matches?.game_date||'').localeCompare(b.matches?.game_date||'')).map(r=>{const m=r.matches||{};const home=teams.find(x=>x.id===m.home_team_id)?.display_name||teams.find(x=>x.id===m.home_team_id)?.name||'Local';const away=teams.find(x=>x.id===m.away_team_id)?.display_name||teams.find(x=>x.id===m.away_team_id)?.name||'Visitante';return `<article class="data-row"><div><strong>${esc(home)} vs ${esc(away)}</strong><small>${esc(m.game_date||'Fecha pendiente')} · ${esc(m.status||'')}</small></div><small>${Number(r.passing_touchdowns||0)+Number(r.receiving_touchdowns||0)+Number(r.rushing_touchdowns||0)} TOUCHDOWNS TOTALES · ${Number(r.passing_touchdowns||0)} PASES DE TOUCHDOWN · ${Number(r.receiving_touchdowns||0)} TOUCHDOWNS POR RECEPCIÓN · ${Number(r.rushing_touchdowns||0)} TOUCHDOWNS TERRESTRES · ${Number(r.interceptions||0)} INTERCEPCIONES · ${Number(r.sacks||0)} CAPTURAS</small></article>`}).join('')}</section>`).join('')}</div></details>`}).join(''):'<p class="empty-state">Todavía no hay estadísticas de partidos registradas.</p>';
+ const statsHtml=groups.length?groups.map(g=>{const t=tournamentMap[g.tournament_id]||{};const rounds=new Map();g.rows.forEach(r=>{const m=r.matches||{};const round=m.round_number?`JORNADA ${m.round_number}`:(m.match_type||'PARTIDO').toUpperCase();if(!rounds.has(round))rounds.set(round,[]);rounds.get(round).push(r);});const total={pass:sum(g.rows,'passing_touchdowns'),rush:sum(g.rows,'rushing_touchdowns'),recv:sum(g.rows,'receiving_touchdowns'),td:sum(g.rows,'passing_touchdowns')+sum(g.rows,'receiving_touchdowns')+sum(g.rows,'rushing_touchdowns'),ints:sum(g.rows,'interceptions'),sacks:sum(g.rows,'sacks'),ejections:g.rows.filter(x=>x.ejected).length};return `<details class="data-row" style="display:block"><summary style="cursor:pointer"><strong>${esc(t.name||'Torneo')} ${esc(t.season||'')}</strong><small style="display:block">${esc(g.team_name)} · ${esc(g.category||'Categoría')} · ${g.rows.length} registros de partido</small><small style="display:block">${total.td} TOUCHDOWNS TOTALES · ${total.ints} INTERCEPCIONES · ${total.sacks} CAPTURAS · ${total.ejections} EXPULSIONES</small></summary><div class="data-list" style="margin-top:12px"><article class="data-row"><strong>ACUMULADO DEL TORNEO</strong><span>${total.pass} pases TD · ${total.rush} carreras TD · ${total.recv} TD recepción · ${total.td} TOUCHDOWNS TOTALES · ${total.ints} INTERCEPCIONES · ${total.sacks} CAPTURAS · ${total.ejections} EXPULSIONES</span></article>${[...rounds.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(([round,list])=>`<section><h4>${esc(round)}</h4>${list.sort((a,b)=>(a.matches?.game_date||'').localeCompare(b.matches?.game_date||'')).map(r=>{const m=r.matches||{};const home=teams.find(x=>x.id===m.home_team_id)?.display_name||teams.find(x=>x.id===m.home_team_id)?.name||'Local';const away=teams.find(x=>x.id===m.away_team_id)?.display_name||teams.find(x=>x.id===m.away_team_id)?.name||'Visitante';return `<article class="data-row"><div><strong>${esc(home)} vs ${esc(away)}</strong><small>${esc(m.game_date||'Fecha pendiente')} · ${esc(m.status||'')}</small>${r.ejected?'<span style="display:inline-block;margin-top:5px;padding:3px 8px;border-radius:5px;background:#e8c547;color:#171717;font-size:11px;font-weight:900">EXPULSADO</span>':''}</div><small>${Number(r.passing_touchdowns||0)+Number(r.receiving_touchdowns||0)+Number(r.rushing_touchdowns||0)} TOUCHDOWNS TOTALES · ${Number(r.passing_touchdowns||0)} PASES DE TOUCHDOWN · ${Number(r.receiving_touchdowns||0)} TOUCHDOWNS POR RECEPCIÓN · ${Number(r.rushing_touchdowns||0)} TOUCHDOWNS TERRESTRES · ${Number(r.interceptions||0)} INTERCEPCIONES · ${Number(r.sacks||0)} CAPTURAS</small></article>`}).join('')}</section>`).join('')}</div></details>`}).join(''):'<p class="empty-state">Todavía no hay estadísticas de partidos registradas.</p>';
  const awardsHtml=awards.length?`<div class="data-list">${awards.map(a=>{const m=a.matches||{},t=tournamentMap[m.tournament_id]||{};return `<article class="data-row"><div><strong>PLAYMAKER · ${esc(t.name||'Torneo')}</strong><small>${esc(a.teams?.name||'Equipo')} · ${esc(m.category||'')} · ${m.round_number?`Jornada ${m.round_number}`:'Partido'}</small></div><small>${esc(m.game_date||(a.awarded_at?String(a.awarded_at).slice(0,10):''))}</small></article>`}).join('')}</div>`:'<p class="empty-state">SIN PLAYMAKER REGISTRADOS.</p>';
  const honors=[...championships.map(x=>({kind:'CAMPEONATO',label:`${x.teams?.name||'Equipo'} · ${x.category||''}`,date:x.awarded_date})),...leaderships.map(x=>({kind:`LIDERAZGO · ${x.stat_label}`,label:`${x.stat_value??'—'} · ${x.scope||'TORNEO'} · ${x.teams?.name||'Equipo'}`,date:x.awarded_date}))];
  const honorsHtml=honors.length?`<div class="data-list">${honors.map(h=>`<article class="data-row"><div><strong>${esc(h.kind)}</strong><small>${esc(h.label)}</small></div><small>${esc(h.date||'')}</small></article>`).join('')}</div>`:'<p class="empty-state">Sin campeonatos ni liderazgos registrados.</p>';
  teamView={teamId:originTeam?.id||null,view:'player',playerId};
- el.innerHTML=`<div class="data-list"><button type="button" class="back-inline" data-roster-back>← Volver a equipos</button><article class="data-row" style="display:flex;align-items:center;gap:18px">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="Fotografía de ${esc(p.full_name)}" style="width:112px;height:112px;object-fit:cover;border-radius:50%">`:`<div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:#20242b">PFL</div>`}<div><h2>${esc(p.full_name)}</h2><strong>#${esc(p.jersey_number??'—')}</strong><span class="player-status" style="display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;background:${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'#8f2525':'#12633c'}">${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'BAJA':'ACTIVO'}</span></div></article><h3>ESTADÍSTICAS ACUMULADAS · TODA SU TRAYECTORIA</h3><div class="data-list"><article class="data-row"><strong>PARTIDOS DISPUTADOS</strong><b>${career.games}</b></article><article class="data-row"><strong>PASES DE TOUCHDOWN</strong><b>${career.pass}</b></article><article class="data-row"><strong>TOUCHDOWNS POR RECEPCIÓN</strong><b>${career.recv}</b></article><article class="data-row"><strong>TOUCHDOWNS TERRESTRES</strong><b>${career.rush}</b></article><article class="data-row"><strong>TOUCHDOWNS TOTALES</strong><b>${career.td}</b></article><article class="data-row"><strong>INTERCEPCIONES</strong><b>${career.ints}</b></article><article class="data-row"><strong>CAPTURAS</strong><b>${career.sacks}</b></article><article class="data-row"><strong>PLAYMAKER</strong><b>${awards.length}</b></article></div><h3>INSCRIPCIONES Y TRAYECTORIA</h3>${membershipHtml}<h3>ESTADÍSTICAS POR TORNEO, EQUIPO Y JORNADA</h3>${statsHtml}<h3>PLAYMAKER</h3>${awardsHtml}<h3>CAMPEONATOS Y LIDERAZGOS</h3>${honorsHtml}</div>`;
+ el.innerHTML=`<div class="data-list"><button type="button" class="back-inline" data-roster-back>← Volver a equipos</button><article class="data-row" style="display:flex;align-items:center;gap:18px">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="Fotografía de ${esc(p.full_name)}" style="width:112px;height:112px;object-fit:cover;border-radius:50%">`:`<div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:#20242b">PFL</div>`}<div><h2>${esc(p.full_name)}</h2><strong>#${esc(p.jersey_number??'—')}</strong><span class="player-status" style="display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;background:${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'#8f2525':'#12633c'}">${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'BAJA':'ACTIVO'}</span></div></article><h3>ESTADÍSTICAS ACUMULADAS · TODA SU TRAYECTORIA</h3><div class="data-list"><article class="data-row"><strong>PARTIDOS DISPUTADOS</strong><b>${career.games}</b></article><article class="data-row"><strong>PASES DE TOUCHDOWN</strong><b>${career.pass}</b></article><article class="data-row"><strong>TOUCHDOWNS POR RECEPCIÓN</strong><b>${career.recv}</b></article><article class="data-row"><strong>TOUCHDOWNS TERRESTRES</strong><b>${career.rush}</b></article><article class="data-row"><strong>TOUCHDOWNS TOTALES</strong><b>${career.td}</b></article><article class="data-row"><strong>INTERCEPCIONES</strong><b>${career.ints}</b></article><article class="data-row"><strong>CAPTURAS</strong><b>${career.sacks}</b></article><article class="data-row"><strong>EXPULSIONES</strong><b style="color:#e8c547">${career.ejections}</b></article><article class="data-row"><strong>PLAYMAKER</strong><b>${awards.length}</b></article></div><h3>INSCRIPCIONES Y TRAYECTORIA</h3>${membershipHtml}<h3>ESTADÍSTICAS POR TORNEO, EQUIPO Y JORNADA</h3>${statsHtml}<h3>PLAYMAKER</h3>${awardsHtml}<h3>CAMPEONATOS Y LIDERAZGOS</h3>${honorsHtml}</div>`;
 }
 document.getElementById('detailContent').addEventListener('click',e=>{
  const teamButton=e.target.closest('[data-team]');
@@ -136,74 +136,163 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{requestedTab=null;sh
 refresh();
 if(client){client.channel('public-pfl-updates').on('postgres_changes',{event:'*',schema:'public'},()=>refresh()).subscribe();}
 
-// POWER+ PWA updates: check the worker and published app assets without reinstalling.
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', async () => {
-    try {
-      const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-      await registration.update();
+// POWER+ — actualización manual segura, sin reinstalar la PWA.
+(() => {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
 
-      let reloadingForController = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloadingForController) return;
-        reloadingForController = true;
-        window.location.reload();
-      });
+  const signatureKey = 'power-plus-release-signatures-v2';
+  const assetsToCheck = ['./index.html', './app.js', './styles.css', './manifest.webmanifest'];
+  let swRegistration = null;
+  let updateInProgress = false;
+  let reloadOnControllerChange = false;
 
-      // Detect changes to public app files even when sw.js itself did not change.
-      const watchedFiles = ['./index.html', './app.js', './styles.css', './manifest.webmanifest'];
-      const storageKey = 'power-plus-public-asset-signatures-v1';
-      const readSignatures = async () => {
-        const signatures = {};
-        for (const file of watchedFiles) {
-          try {
-            const response = await fetch(file, { method: 'HEAD', cache: 'no-store' });
-            if (!response.ok) continue;
-            signatures[file] = response.headers.get('etag') || response.headers.get('last-modified') || '';
-          } catch (_) {}
+  function ensureUpdateButton() {
+    const topbar = document.querySelector('.topbar');
+    if (!topbar || document.getElementById('powerPlusUpdateButton')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'powerPlusUpdateButton';
+    button.className = 'power-update-button';
+    button.innerHTML = '<span aria-hidden="true">↻</span><span class="power-update-label">ACTUALIZAR APP</span>';
+    button.setAttribute('aria-label', 'Buscar e instalar actualización de POWER+');
+    button.addEventListener('click', checkForUpdates);
+    topbar.appendChild(button);
+  }
+
+  async function getAssetSignatures() {
+    const result = {};
+    for (const file of assetsToCheck) {
+      try {
+        const response = await fetch(file, { method: 'GET', cache: 'no-store' });
+        if (!response.ok) continue;
+        const content = await response.text();
+        // Firma ligera del contenido para detectar cambios incluso si el servidor
+        // no proporciona ETag o Last-Modified.
+        let hash = 2166136261;
+        for (let i = 0; i < content.length; i++) {
+          hash ^= content.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
         }
-        return signatures;
-      };
+        result[file] = (hash >>> 0).toString(16) + ':' + content.length;
+      } catch (_) {}
+    }
+    return result;
+  }
 
-      const currentSignatures = await readSignatures();
-      const previousRaw = localStorage.getItem(storageKey);
-      if (previousRaw) {
-        try {
-          const previous = JSON.parse(previousRaw);
-          const changed = Object.keys(currentSignatures).some(file =>
-            previous[file] && currentSignatures[file] && previous[file] !== currentSignatures[file]
-          );
-          if (changed) {
-            localStorage.setItem(storageKey, JSON.stringify(currentSignatures));
-            window.location.reload();
+  function setButtonState(label, disabled = false, available = false) {
+    const button = document.getElementById('powerPlusUpdateButton');
+    if (!button) return;
+    button.disabled = disabled;
+    button.classList.toggle('has-update', available);
+    button.querySelector('.power-update-label').textContent = label;
+  }
+
+  function waitForControllerChange(timeoutMs = 12000) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener('controllerchange', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      navigator.serviceWorker.addEventListener('controllerchange', finish);
+    });
+  }
+
+  async function activateWaitingWorker() {
+    if (!swRegistration?.waiting) return false;
+    reloadOnControllerChange = true;
+    const changed = waitForControllerChange();
+    swRegistration.waiting.postMessage({ type: 'POWER_PLUS_SKIP_WAITING' });
+    await changed;
+    if (reloadOnControllerChange) {
+      setButtonState('ACTUALIZANDO…', true);
+      location.reload();
+      return true;
+    }
+    return false;
+  }
+
+  async function checkForUpdates() {
+    if (updateInProgress) return;
+    updateInProgress = true;
+    setButtonState('BUSCANDO…', true);
+    try {
+      if (swRegistration) {
+        await swRegistration.update();
+        if (swRegistration.waiting) {
+          await activateWaitingWorker();
+          return;
+        }
+        // Espera a que termine una instalación que haya comenzado con update().
+        if (swRegistration.installing) {
+          await new Promise(resolve => {
+            const worker = swRegistration.installing;
+            const onState = () => {
+              if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
+                worker.removeEventListener('statechange', onState);
+                resolve();
+              }
+            };
+            worker.addEventListener('statechange', onState);
+            onState();
+            setTimeout(resolve, 10000);
+          });
+          if (swRegistration.waiting) {
+            await activateWaitingWorker();
             return;
           }
-        } catch (_) {}
-      }
-      if (Object.keys(currentSignatures).length) {
-        localStorage.setItem(storageKey, JSON.stringify(currentSignatures));
+        }
       }
 
-      // Check periodically while the app remains open; the browser will fetch
-      // updated files and reload only when a published asset signature changes.
-      window.setInterval(async () => {
-        const latest = await readSignatures();
-        const savedRaw = localStorage.getItem(storageKey);
-        if (!Object.keys(latest).length || !savedRaw) return;
+      const latest = await getAssetSignatures();
+      const savedRaw = localStorage.getItem(signatureKey);
+      let changed = false;
+      if (savedRaw) {
         try {
           const saved = JSON.parse(savedRaw);
-          const changed = Object.keys(latest).some(file =>
-            saved[file] && latest[file] && saved[file] !== latest[file]
-          );
-          if (changed) {
-            localStorage.setItem(storageKey, JSON.stringify(latest));
-            window.location.reload();
-          }
+          changed = Object.keys(latest).some(file => saved[file] && latest[file] && saved[file] !== latest[file]);
         } catch (_) {}
-        registration.update().catch(() => {});
-      }, 5 * 60 * 1000);
+      }
+      if (Object.keys(latest).length) localStorage.setItem(signatureKey, JSON.stringify(latest));
+
+      if (changed) {
+        setButtonState('ACTUALIZANDO…', true);
+        location.reload();
+        return;
+      }
+      setButtonState('APP ACTUALIZADA');
+      window.setTimeout(() => setButtonState('ACTUALIZAR APP'), 3500);
     } catch (error) {
       console.warn('No se pudo comprobar la actualización de POWER+:', error);
+      setButtonState('REINTENTAR');
+      window.setTimeout(() => setButtonState('ACTUALIZAR APP'), 4000);
+    } finally {
+      updateInProgress = false;
+    }
+  }
+
+  window.addEventListener('load', async () => {
+    ensureUpdateButton();
+    try {
+      swRegistration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      await swRegistration.update();
+      const signatures = await getAssetSignatures();
+      if (Object.keys(signatures).length && !localStorage.getItem(signatureKey)) {
+        localStorage.setItem(signatureKey, JSON.stringify(signatures));
+      }
+      if (swRegistration.waiting) setButtonState('ACTUALIZACIÓN LISTA', false, true);
+    } catch (error) {
+      console.warn('No se pudo registrar el actualizador de POWER+:', error);
+      setButtonState('REINTENTAR');
     }
   });
-}
+
+  // Si el usuario acepta instalar una versión nueva, recargar cuando tome el control.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloadOnControllerChange) location.reload();
+  });
+})();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'power-plus-static-v4';
+const CACHE_NAME = 'power-plus-static-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,7 +15,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+      .then(() => undefined)
   );
 });
 
@@ -58,4 +58,12 @@ self.addEventListener('fetch', (event) => {
         return Response.error();
       }))
   );
+});
+
+
+// La nueva versión espera a que el usuario pulse ACTUALIZAR APP.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'POWER_PLUS_SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });

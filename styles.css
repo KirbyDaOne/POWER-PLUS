@@ -136,19 +136,44 @@
 .tournament-card.module-choice-target{border-color:#d8b34f;box-shadow:0 0 0 2px rgba(216,179,79,.18);}
 
 
-/* POWER+ hero title: subtle minimalist metallic gold */
-.hero h1 span:nth-of-type(2) {
-  color: transparent;
-  background: linear-gradient(
-    180deg,
-    #f6e7b2 0%,
-    #d8b65d 28%,
-    #b88c32 52%,
-    #e6cc83 76%,
-    #c19a48 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
+/* POWER+ — tarjetas de resultados adaptables y expulsiones */
+.match-result-card{align-items:center;gap:18px;min-width:0}
+.match-result-main{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.match-result-main>strong{display:block}
+.match-result-main small{display:block;line-height:1.45}
+.match-officials{margin-top:5px}
+.match-expulsions{display:block;margin-top:8px;padding:7px 9px;border-left:3px solid #e8c547;border-radius:4px;background:rgba(232,197,71,.10);color:#f0d46a;font-size:13px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.match-status{margin-top:7px;font-weight:800}
+.match-status.is-cancelled{color:#e3a0a0}
+.match-status.is-final{color:#9bd6a8}
+.match-status.is-pending{color:#e8c77a}
+.match-result-score{flex:0 0 auto;min-width:92px}
+@media(max-width:640px){
+ .match-result-card{align-items:stretch;flex-direction:column;gap:10px}
+ .match-result-main{width:100%;max-width:100%}
+ .match-result-score{width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px;text-align:right}
+ .match-result-score .score{font-size:clamp(22px,6vw,30px)}
+ .match-result-score .final-result-label{max-width:52%;text-align:right;overflow-wrap:anywhere}
+}
+
+
+/* POWER+ — botón de actualización manual de la PWA */
+.topbar{gap:12px}
+.power-update-button{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:38px;padding:8px 12px;border:1px solid #8b7137;border-radius:7px;
+  background:linear-gradient(135deg,#292316,#151515);color:#f0d58a;
+  font-size:10px;font-weight:850;letter-spacing:.7px;cursor:pointer;
+}
+.power-update-button span:first-child{font-size:17px;line-height:1}
+.power-update-button:disabled{opacity:.7;cursor:wait}
+.power-update-button.has-update{border-color:#d6b35a;background:#3a2d12}
+@media(max-width:420px){
+  .topbar{padding-left:10px;padding-right:10px;gap:6px}
+  .brand{gap:6px;min-width:0}
+  .brand-logo{width:42px;height:42px}
+  .brand-copy b{font-size:13px;letter-spacing:1px}
+  .brand-copy small{font-size:7px;letter-spacing:1.2px}
+  .power-update-button{padding:7px 8px;min-height:36px;font-size:8px;letter-spacing:.2px;gap:4px}
+  .power-update-button span:first-child{font-size:15px}
 }
