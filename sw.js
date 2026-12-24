@@ -1,4 +1,4 @@
-const CACHE_NAME = 'power-plus-static-v2';
+const CACHE_NAME = 'power-plus-static-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,6 +40,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Always check the network first for CSS so published visual updates
+  // reach installed devices. Fall back to the cached stylesheet offline.
+  if (url.pathname.endsWith('/styles.css') || url.pathname === '/styles.css') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
   // For page navigation, prefer the newest online page; use the cached
   // app shell only when the network is unavailable.
   if (request.mode === 'navigate') {
@@ -57,7 +74,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static same-origin assets: cache first, then network.
+  // Other static same-origin assets: cache first, then network.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
