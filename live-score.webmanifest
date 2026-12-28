@@ -1,0 +1,16 @@
+{
+  "id": "./live-score.html",
+  "name": "POWER+ LIVE SCORE",
+  "short_name": "LIVE SCORE",
+  "description": "Captura privada del marcador final de POWER FLAG LEAGUE.",
+  "start_url": "./live-score.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    {"src": "./live-score-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./live-score-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
