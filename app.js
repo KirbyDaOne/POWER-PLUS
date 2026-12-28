@@ -310,3 +310,15 @@ if(client){client.channel('public-pfl-updates').on('postgres_changes',{event:'*'
     if (reloadOnControllerChange) location.reload();
   });
 })();
+
+// POWER+ LIVE SCORE: reflejar cambios de marcador en la app pública sin recargar.
+if(client){
+ let liveRefreshTimer=null;
+ client.channel('power-plus-live-score')
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'matches'},payload=>{
+   if(payload.new?.status==='completed'){
+    clearTimeout(liveRefreshTimer);
+    liveRefreshTimer=setTimeout(()=>refresh(),250);
+   }
+  }).subscribe();
+}
