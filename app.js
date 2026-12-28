@@ -24,8 +24,9 @@ async function refresh(){
  playmakers=(e.data||[]).filter(x=>visibleTournamentIds.has(x.matches?.tournament_id));
  document.getElementById('connectionStatus').hidden=true;render();
 }
-function render(){document.getElementById('tournamentGrid').innerHTML=tournaments.map((t,i)=>`<button class="tournament-card" data-open="${esc(t.id)}"><span class="number">PFL · ${esc(t.edition?.edition_name?`${t.edition.edition_name} · `:'')}${esc(t.edition?.season_year||t.season||'')} · ${esc(t.edition?.edition_number||1)}.ª EDICIÓN</span><strong>${esc(t.name)}</strong><small>${esc(t.slogan||'POWER FLAG LEAGUE')}</small></button>`).join('')||'<div class="empty-state">No hay torneos publicados.</div>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTournament(b.dataset.open));if(selected&&tournaments.some(t=>t.id===selected))showDetail(activeTab);}
-function openTournament(id){selected=id;teamView=null;if(requestedTab){activeTab=requestedTab;requestedTab=null;}document.getElementById('connectionStatus').hidden=true;document.querySelectorAll('[data-open]').forEach(b=>b.classList.remove('module-choice-target'));document.getElementById('detalle').hidden=false;document.getElementById('detailTitle').textContent=name(id);document.getElementById('detailSlogan').textContent=tournaments.find(t=>t.id===id)?.slogan||'';document.getElementById('detalle').scrollIntoView({behavior:'smooth'});showDetail(activeTab)}
+function tournamentLogo(t){const key=`${t?.id||''} ${t?.name||''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(key.includes('monday')||key.includes('lunes'))return 'assets/tournaments/monday-night.png';if(key.includes('respect')||key.includes('jueves'))return 'assets/tournaments/respect-thursday.png';if(key.includes('thunder'))return 'assets/tournaments/thunder-thursday.png';if(key.includes('showtime')||key.includes('saturday')||key.includes('sabado'))return 'assets/tournaments/saturday-showtime.png';return '';}
+function render(){document.getElementById('tournamentGrid').innerHTML=tournaments.map((t,i)=>{const logo=tournamentLogo(t);return `<button class="tournament-card" data-open="${esc(t.id)}">${logo?`<img class="tournament-card-logo" src="${logo}" alt="Logo ${esc(t.name)}" loading="lazy">`:''}<span class="number">PFL · ${esc(t.edition?.edition_name?`${t.edition.edition_name} · `:'')}${esc(t.edition?.season_year||t.season||'')} · ${esc(t.edition?.edition_number||1)}.ª EDICIÓN</span><strong>${esc(t.name)}</strong><small>${esc(t.slogan||'POWER FLAG LEAGUE')}</small></button>`}).join('')||'<div class="empty-state">No hay torneos publicados.</div>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTournament(b.dataset.open));if(selected&&tournaments.some(t=>t.id===selected))showDetail(activeTab);}
+function openTournament(id){selected=id;teamView=null;if(requestedTab){activeTab=requestedTab;requestedTab=null;}document.getElementById('connectionStatus').hidden=true;document.querySelectorAll('[data-open]').forEach(b=>b.classList.remove('module-choice-target'));document.getElementById('detalle').hidden=false;document.getElementById('detailTitle').textContent=name(id);document.getElementById('detailSlogan').textContent=tournaments.find(t=>t.id===id)?.slogan||'';const detailLogo=document.getElementById('detailTournamentLogo');const logo=tournamentLogo(tournaments.find(t=>t.id===id));if(detailLogo){detailLogo.src=logo||'pfl-logo-original.png';detailLogo.alt=logo?`Logo ${name(id)}`:'Logo POWER FLAG LEAGUE';}document.getElementById('detalle').scrollIntoView({behavior:'smooth'});showDetail(activeTab)}
 function showDetail(tab){activeTab=tab;teamView=null;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const el=document.getElementById('detailContent');
  if(tab==='calendar'){
   const rows=games.filter(g=>g.tournament_id===selected).sort((a,b)=>(a.game_date||'').localeCompare(b.game_date||'')||(a.game_time||'').localeCompare(b.game_time||''));
@@ -310,15 +311,3 @@ if(client){client.channel('public-pfl-updates').on('postgres_changes',{event:'*'
     if (reloadOnControllerChange) location.reload();
   });
 })();
-
-// POWER+ LIVE SCORE: reflejar cambios de marcador en la app pública sin recargar.
-if(client){
- let liveRefreshTimer=null;
- client.channel('power-plus-live-score')
-  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'matches'},payload=>{
-   if(payload.new?.status==='completed'){
-    clearTimeout(liveRefreshTimer);
-    liveRefreshTimer=setTimeout(()=>refresh(),250);
-   }
-  }).subscribe();
-}

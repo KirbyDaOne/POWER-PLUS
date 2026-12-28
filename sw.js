@@ -1,4 +1,4 @@
-const CACHE_NAME = 'power-plus-v20261228-live-score';
+const CACHE_NAME = 'power-plus-static-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,6 +7,10 @@ const APP_SHELL = [
   './supabase-config.js',
   './manifest.webmanifest',
   './pfl-logo-original.png',
+  './assets/tournaments/monday-night.png',
+  './assets/tournaments/respect-thursday.png',
+  './assets/tournaments/thunder-thursday.png',
+  './assets/tournaments/saturday-showtime.png',
   './icon-192.png',
   './icon-512.png'
 ];
@@ -39,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Never cache local administration pages or their scripts.
-  if (/\/(admin\.html|admin\.js|reset-password\.html|live-score\.html|live-score\.js)$/.test(url.pathname)) return;
+  if (/\/(admin\.html|admin\.js|reset-password\.html)$/.test(url.pathname)) return;
 
   // Network-first for every public same-origin GET resource. This makes
   // updated HTML, CSS, JavaScript, icons and manifest available on next fetch.
