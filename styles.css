@@ -253,3 +253,175 @@
   .brand-copy small { font-size: 6px; letter-spacing: .8px; }
   .power-update-button { padding: 6px 7px; font-size: 7px; }
 }
+
+
+/* POWER+ ADMIN — espacio de trabajo amplio en escritorio */
+body:has(.admin-page-shell) { min-height:100vh; }
+.admin-page-shell {
+  width:100% !important; max-width:none !important;
+  margin:0 !important; padding:22px clamp(18px,2vw,40px) 48px !important;
+}
+.admin-page-shell > .brand { margin:0 0 18px; }
+.admin-page-shell .admin-panel {
+  position:static !important; inset:auto !important;
+  width:100%; max-width:none; min-height:calc(100vh - 110px);
+  margin:0 !important; padding:24px clamp(18px,2vw,40px) 56px !important;
+  overflow:visible;
+}
+.admin-page-shell #adminArea,
+.admin-page-shell #adminContent { width:100%; max-width:none; min-width:0; }
+.admin-page-shell .admin-header,
+.admin-page-shell .admin-tabs { width:100%; }
+.admin-page-shell .admin-tabs { gap:10px; flex-wrap:wrap; overflow:visible; }
+.admin-page-shell .admin-tab { padding:13px 17px; }
+.admin-page-shell .admin-form { width:100%; }
+.admin-page-shell .admin-list,
+.admin-page-shell .stat-grid { width:100%; }
+.admin-page-shell table { width:100%; }
+@media (min-width:1100px) {
+  .admin-page-shell .admin-form { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .admin-page-shell .admin-form .full { grid-column:1/-1; }
+}
+@media (max-width:760px) {
+  .admin-page-shell { padding:14px 12px 32px !important; }
+  .admin-page-shell .admin-panel { padding:16px 4px 40px !important; min-height:0; }
+  .admin-page-shell .admin-tabs { flex-wrap:nowrap; overflow-x:auto; }
+  .admin-page-shell .admin-tab { flex:0 0 auto; padding:11px 13px; }
+}
+
+
+/* POWER+ ADMIN — distribución amplia de equipos e inscripciones */
+.team-identity-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  padding: 22px;
+  width: 100%;
+}
+.team-identity-card > .team-identity-head,
+.team-identity-card > strong,
+.team-identity-card > .team-registration-row,
+.team-identity-card > [data-identity-edit-form],
+.team-identity-card > [data-add-registration],
+.team-identity-card > label {
+  width: 100%;
+  min-width: 0;
+}
+.team-identity-card > .team-identity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.team-identity-card > .team-identity-head strong {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.team-identity-card > .team-identity-head img {
+  flex: 0 0 auto;
+  width: 68px !important;
+  height: 68px !important;
+  margin: 0 !important;
+}
+.team-identity-card > strong {
+  margin-top: 2px;
+  font-size: 14px;
+  color: #e9c76f;
+}
+.team-registration-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 14px 20px;
+  padding: 16px;
+  border: 1px solid #34465d;
+  border-radius: 9px;
+  background: #101820;
+}
+.team-registration-row > small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c7d2df;
+}
+.team-registration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+}
+.team-registration-actions .action-button {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.team-registration-row > .admin-form {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 4px 0 0;
+}
+.team-identity-card > [data-identity-edit-form],
+.team-identity-card > [data-add-registration] {
+  width: 100%;
+  margin: 0;
+  padding: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.team-identity-card > [data-identity-edit-form] > *,
+.team-identity-card > [data-add-registration] > * {
+  min-width: 0;
+}
+.team-identity-card > [data-identity-edit-form] > strong,
+.team-identity-card > [data-add-registration] > strong,
+.team-identity-card > [data-identity-edit-form] > .full,
+.team-identity-card > [data-add-registration] > .full {
+  grid-column: 1 / -1;
+}
+.team-identity-card > button[data-edit-identity] {
+  justify-self: start;
+  min-width: 160px;
+}
+.team-identity-card > label {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px dashed #45566b;
+  border-radius: 8px;
+  color: #b5c2d1;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .team-registration-row {
+    grid-template-columns: 1fr;
+  }
+  .team-registration-actions {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 600px) {
+  .team-identity-card {
+    padding: 15px;
+    gap: 12px;
+  }
+  .team-identity-card > [data-identity-edit-form],
+  .team-identity-card > [data-add-registration] {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+  .team-identity-card > [data-identity-edit-form] > strong,
+  .team-identity-card > [data-add-registration] > strong,
+  .team-identity-card > [data-identity-edit-form] > .full,
+  .team-identity-card > [data-add-registration] > .full {
+    grid-column: auto;
+  }
+  .team-registration-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  .team-registration-actions .action-button {
+    width: 100%;
+  }
+}
