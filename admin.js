@@ -246,7 +246,24 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
    if(error){status.textContent=`No se pudo eliminar la edición: ${error.message}`;await fetchLists();return;}
    status.textContent=`Edición ${editionLabel(edition)} eliminada.`;powerNotice('✓ Edición eliminada.');await fetchLists();
   }));
-  el.querySelectorAll('[data-edition-status]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.editionStatus,next=button.dataset.nextStatus,edition=editions.find(x=>String(x.id)===String(id));if(!edition||edition.status==='CERRADA')return;if(next==='ACTIVA'&&editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){status.textContent='Ya existe otra edición activa. Cierra esa edición antes de activar esta.';return;}if(!confirm(`${next==='CERRADA'?'¿Cerrar':'¿Activar'} ${editionLabel(edition)}? Los datos históricos se conservarán.`))return;button.disabled=true;status.textContent='Actualizando edición…';const {error}=await sb.from('season_editions').update({status:next,closed_at:next==='CERRADA'?new Date().toISOString():null}).eq('id',id);if(error){button.disabled=false;status.textContent=`No se pudo actualizar la edición (${error.code||'sin código'}): ${error.message}`;return;}status.textContent=`${editionLabel(edition)} actualizada.`;await fetchLists();}));
+  el.querySelectorAll('[data-edition-status]').forEach(button=>button.addEventListener('click',async()=>{
+   const id=button.dataset.editionStatus,next=button.dataset.nextStatus,edition=editions.find(x=>String(x.id)===String(id));
+   if(!edition||edition.status==='CERRADA')return;
+   if(next==='ACTIVA'&&editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){const message='Ya existe otra edición activa. Cierra esa edición antes de activar esta.';status.textContent=message;powerNotice(message,'error');return;}
+   if(!confirm(`${next==='CERRADA'?'¿Cerrar':'¿Activar'} ${editionLabel(edition)}? Los datos históricos se conservarán.`))return;
+   button.disabled=true;const originalText=button.textContent;button.textContent=next==='ACTIVA'?'Activando…':'Cerrando…';status.textContent=next==='ACTIVA'?'Activando edición…':'Cerrando edición…';
+   try{
+    const {data,error}=await sb.from('season_editions').update({status:next,closed_at:next==='CERRADA'?new Date().toISOString():null}).eq('id',id).select('id,status').single();
+    if(error)throw error;
+    if(!data||String(data.id)!==String(id)||data.status!==next)throw new Error('Supabase no confirmó el nuevo estado de la edición.');
+    const successMessage=next==='ACTIVA'?`¡${editionLabel(edition)} se activó correctamente!`:`¡${editionLabel(edition)} se cerró correctamente!`;
+    status.textContent=successMessage;powerNotice('✓ '+successMessage,'success');
+    await fetchLists();
+   }catch(error){
+    const message=`No se pudo ${next==='ACTIVA'?'activar':'cerrar'} la edición (${error.code||'sin código'}): ${error.message||error}`;
+    status.textContent=message;powerNotice('✕ '+message,'error');
+   }finally{button.disabled=false;button.textContent=originalText;}
+  }));
   return;
  }
  if(pane==='seasons'){
