@@ -348,7 +348,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   const powerCategories=['FEMENIL','VARONIL','MIXTO','35+','40+'];
   const noEditions=!availableEditions.length;
   const editionNamesInline=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
-  const editionCards=allOpenEditions.map(x=>{const linked=cache.tournaments.filter(t=>String(t.season_edition_id)===String(x.id));const state=x.status||'BORRADOR';return `<article class="data-row" style="display:block;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>${esc(editionLabel(x))}</strong><span style="font-weight:800;color:${state==='ACTIVA'?'#83e0a7':'#b9c2d0'}">${esc(state==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN')}</span></div><small>${linked.length} torneo(s) vinculados</small>${state!=='ACTIVA'?`<div style="margin-top:8px"><button type="button" class="action-button" data-activate-edition="${x.id}">Activar edición</button></div>`:''}</article>`}).join('');
+  const editionCards=allOpenEditions.map(x=>{const linked=cache.tournaments.filter(t=>String(t.season_edition_id)===String(x.id));const state=x.status||'BORRADOR';return `<article class="data-row" style="display:block;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>${esc(editionLabel(x))}</strong><span style="font-weight:800;color:${state==='ACTIVA'?'#83e0a7':'#b9c2d0'}">${esc(state==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN')}</span></div><small>${linked.length} torneo(s) vinculados</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${state!=='ACTIVA'?`<button type="button" class="action-button" data-activate-edition="${x.id}">Activar edición</button>`:''}<button type="button" class="action-button danger" data-delete-edition-inline="${x.id}">Eliminar edición</button></div></article>`}).join('');
   el.innerHTML=`<p class="admin-note"><strong>ADMINISTRACIÓN UNIFICADA.</strong> En esta pantalla puedes crear ediciones y registrar los torneos que pertenecen a ellas. La app pública muestra torneos activos vinculados a ediciones ACTIVAS o CERRADAS.</p>
    <section class="data-row" style="display:block;margin:14px 0"><h3>1. CREAR EDICIÓN</h3><form id="createEditionInline" class="admin-form"><label>Año<input name="season_year" type="number" min="2000" max="2200" placeholder="Ej. 2027" required></label><label>Nombre temático<input name="edition_name" type="text" list="powerEditionNamesInline" placeholder="Ej. GENESIS" required></label><datalist id="powerEditionNamesInline">${editionNamesInline.map(n=>`<option value="${n}">`).join('')}</datalist><label>Fecha de inicio<input name="start_date" type="date"></label><label>Fecha de cierre (opcional)<input name="end_date" type="date"></label><button class="action-button full" type="submit">CREAR EDICIÓN</button><p id="editionInlineStatus" class="admin-note"></p></form></section>
    <section class="data-row" style="display:block;margin:14px 0"><h3>EDICIONES DISPONIBLES</h3>${editionCards||'<p class="admin-note">No hay ediciones abiertas. Crea una arriba.</p>'}</section>
@@ -368,6 +368,43 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
    <div class="admin-list"><h3>TORNEOS REGISTRADOS POR EDICIÓN</h3>${cache.tournaments.length?cache.tournaments.map(x=>{const edition=(cache.season_editions||[]).find(e=>String(e.id)===String(x.season_edition_id));const logo=powerTournamentLogo(x);const protectedEdition=edition?.status==='CERRADA';return `<article class="data-row" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div style="width:112px;min-width:88px;flex:0 0 112px">${logo?`<img src="${logo}" alt="Logo ${esc(x.name)}" loading="lazy" style="width:100%;height:100px;object-fit:contain;background:#080a0e;border-radius:10px">`:'<div class="admin-note">POWER+</div>'}</div><div style="flex:1;min-width:180px"><strong>${esc(x.name)}</strong>${x.slogan?`<small style="display:block;color:#b9c2d0">${esc(x.slogan)}</small>`:''}<small style="display:block;margin-top:5px">${edition?esc(editionLabel(edition)):'Edición no vinculada'} · ${esc(x.season||'')}</small><small style="display:block;margin-top:4px;color:#d8b85b">FEMENIL · VARONIL · MIXTO · 35+ · 40+</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="action-button danger" data-delete-tournament-main="${x.id}" ${protectedEdition?'disabled':''}>Eliminar torneo</button></div></article>`}).join(''):'<p class="admin-note">Todavía no hay torneos registrados.</p>'}</div>`;
   const editionForm=el.querySelector('#createEditionInline');
   editionForm?.addEventListener('submit',async event=>{event.preventDefault();const f=editionForm,b=f.querySelector('button[type=submit]'),msg=f.querySelector('#editionInlineStatus');const year=Number(f.elements.season_year.value),name=String(f.elements.edition_name.value||'').trim().toUpperCase(),start=f.elements.start_date.value||null,end=f.elements.end_date.value||null;if(!Number.isInteger(year)||year<2000||year>2200){msg.textContent='Captura un año válido.';return;}if(!name){msg.textContent='Escribe el nombre de la edición.';return;}if(start&&end&&end<start){msg.textContent='La fecha de cierre no puede ser anterior al inicio.';return;}if(cache.season_editions.some(x=>Number(x.season_year)===year&&String(x.edition_name||'').trim().toUpperCase()===name)){msg.textContent='Esa edición ya existe en ese año. Selecciónala en el formulario de torneo.';return;}b.disabled=true;b.textContent='Creando…';try{if(!cache.seasons.some(x=>Number(x.season_year)===year)){const base=await sb.from('seasons').insert({season_year:year,status:'BORRADOR',start_date:start}).select('*').single();if(base.error)throw base.error;}const number=Math.max(0,...cache.season_editions.filter(x=>Number(x.season_year)===year).map(x=>Number(x.edition_number)||0))+1;const created=await sb.from('season_editions').insert({season_year:year,edition_number:number,edition_name:name,start_date:start,end_date:end,status:'BORRADOR'}).select('id').single();if(created.error)throw created.error;msg.textContent=`Edición ${name} ${year} creada correctamente.`;powerNotice(msg.textContent);await fetchLists();}catch(err){msg.textContent=`No se pudo crear la edición: ${err.message||err}`;powerNotice(msg.textContent,'error');}finally{b.disabled=false;b.textContent='CREAR EDICIÓN';}});
+  el.querySelectorAll('[data-delete-edition-inline]').forEach(button=>button.addEventListener('click',async()=>{
+   const id=button.dataset.deleteEditionInline;
+   const edition=cache.season_editions.find(x=>String(x.id)===String(id));
+   if(!edition)return;
+   if(edition.status==='CERRADA'){
+    const message='Esta edición está CERRADA y forma parte del histórico protegido. No se puede eliminar.';
+    status.textContent=message;powerNotice(message,'error');return;
+   }
+   button.disabled=true;button.textContent='Verificando…';
+   try{
+    // Recheck in Supabase so a stale browser cache can never authorize deletion.
+    const linkedResult=await sb.from('tournaments').select('id,name').eq('season_edition_id',id);
+    if(linkedResult.error)throw linkedResult.error;
+    const linked=linkedResult.data||[];
+    if(linked.length){
+     const message=`No se puede eliminar ${edition.edition_name} ${edition.season_year}: todavía tiene ${linked.length} torneo(s) vinculado(s). Elimina únicamente torneos de prueba sin actividad o conserva la edición para proteger el histórico.`;
+     status.textContent=message;powerNotice(message,'error');button.disabled=false;button.textContent='Eliminar edición';return;
+    }
+    const title=`${edition.edition_name||'EDICIÓN'} — ${edition.season_year} · ${edition.edition_number}.ª EDICIÓN`;
+    if(!confirm(`¿Eliminar la edición ${title}?
+
+La edición no tiene torneos vinculados. Se eliminará únicamente este registro; la temporada/año y las demás ediciones permanecerán intactas.
+
+Esta acción es para ediciones de prueba sin actividad histórica.`)){
+     button.disabled=false;button.textContent='Eliminar edición';return;
+    }
+    button.textContent='Eliminando…';
+    const deleted=await sb.from('season_editions').delete().eq('id',id).select('id');
+    if(deleted.error)throw deleted.error;
+    if(!deleted.data||deleted.data.length!==1)throw new Error('Supabase no confirmó la eliminación. Revisa los permisos de administrador.');
+    const message=`Edición ${title} eliminada. La temporada y las demás ediciones se conservaron.`;
+    status.textContent=message;powerNotice(message);await fetchLists();
+   }catch(error){
+    const message=`No se pudo eliminar la edición: ${error.message||error}`;
+    status.textContent=message;powerNotice(message,'error');button.disabled=false;button.textContent='Eliminar edición';
+   }
+  }));
   el.querySelectorAll('[data-activate-edition]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.activateEdition,edition=cache.season_editions.find(x=>String(x.id)===String(id));if(!edition)return;if(cache.season_editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){const m='Ya existe otra edición ACTIVA. Cierra la edición actual antes de activar esta.';status.textContent=m;powerNotice(m,'error');return;}if(!confirm(`¿Activar ${edition.edition_name} ${edition.season_year}?`))return;button.disabled=true;const result=await sb.from('season_editions').update({status:'ACTIVA',closed_at:null}).eq('id',id).select('id,status').single();if(result.error||result.data?.status!=='ACTIVA'){const m=`No se pudo activar la edición: ${result.error?.message||'Supabase no confirmó el cambio.'}`;status.textContent=m;powerNotice(m,'error');button.disabled=false;return;}status.textContent=`Edición ${edition.edition_name} activada correctamente.`;powerNotice(status.textContent);await fetchLists();}));
   el.querySelectorAll('[data-delete-tournament-main]').forEach(button=>button.addEventListener('click',async()=>{
    const id=button.dataset.deleteTournamentMain;
