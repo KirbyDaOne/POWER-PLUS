@@ -44,23 +44,48 @@ async function refreshPublicHonors(){
 function renderPublicHonors(){
  const grid=document.getElementById('honorsGrid');if(!grid)return;
  const definitions=[
-  {kind:'CHAMPION',icon:'🏆',description:'Campeones oficiales de cada torneo y categoría.'},
-  {kind:'PLAYMAKER',icon:'⭐',description:'Reconocimiento oficial por partido.'},
-  {kind:'STAT LEADER',icon:'🥇',description:'Líderes estadísticos al cierre de cada edición.'},
-  {kind:'RECORD HOLDER',icon:'💎',description:'Poseedores vigentes de récords individuales históricos.'},
-  {kind:'DYNASTY HOLDER',icon:'👑',description:'Equipo con más campeonatos históricos.'}
+  {kind:'CHAMPION',icon:'🏆',description:'Campeón oficial de torneo y categoría.',destination:'Historial de campeones.'},
+  {kind:'PLAYMAKER',icon:'⭐',description:'Reconocimiento oficial al jugador destacado de cada partido.',destination:'Historial de PLAYMAKERS.'},
+  {kind:'STAT LEADER',icon:'🥇',description:'Líderes estadísticos al cierre de cada edición.',destination:'Líderes estadísticos.'},
+  {kind:'RECORD HOLDER',icon:'💎',description:'Poseedor vigente de un récord individual histórico.',destination:'Historial de récords.'},
+  {kind:'DYNASTY HOLDER',icon:'👑',description:'Equipo con más campeonatos en la historia de la liga.',destination:'Historial de equipos campeones.'}
  ];
  const rows=[...publicHonorsAwards.map(x=>({...x,source:'award'})),...publicHonorRecords.map(x=>({...x,source:'record'}))];
  grid.innerHTML=definitions.map(d=>{
   const matches=rows.filter(x=>x.honor_type===d.kind);
-  const detail=matches.length?matches.map(x=>{
-   const holder=x.source==='record'?(d.kind==='DYNASTY HOLDER'?(x.team?.name||'Equipo'): (x.players?.full_name||'Jugador')):(x.players?.full_name||x.teams?.name||'Reconocimiento');
+  const detail=matches.length?matches.slice(0,2).map(x=>{
+   const holder=x.source==='record'?(d.kind==='DYNASTY HOLDER'?(x.team?.name||'Equipo'):(x.players?.full_name||'Jugador')):(x.players?.full_name||x.teams?.name||'Reconocimiento');
    const extra=x.source==='record'?(d.kind==='DYNASTY HOLDER'?`${Number(x.record_value)||0} campeonatos`:`${x.stat_key||'Récord'}: ${x.record_value}`):[x.teams?.name,x.category,x.stat_label,x.stat_value].filter(v=>v!==null&&v!==undefined&&v!=='').join(' · ');
    return `<li><strong>${esc(holder)}</strong>${extra?`<small>${esc(extra)}</small>`:''}</li>`;
   }).join(''):'<li class="honors-empty">SIN GANADOR REGISTRADO</li>';
-  return `<article class="info-card honors-card"><span class="info-icon">${d.icon}</span><h3>${d.kind}</h3><p>${d.description}</p><ul class="honors-winners">${detail}</ul></article>`;
+  return `<button type="button" class="honor-card honors-card" data-honor-type="${esc(d.kind)}" aria-label="Abrir ${esc(d.destination)}"><span class="info-icon">${d.icon}</span><h3>${d.kind}</h3><p>${d.description}</p><ul class="honors-winners">${detail}</ul><small class="honor-card-action">VER ${d.kind==='STAT LEADER'?'LÍDERES':d.kind==='DYNASTY HOLDER'?'HISTORIAL':'HISTORIAL'} →</small></button>`;
  }).join('');
 }
+function openHonorsHistory(kind){
+ const panel=document.getElementById('honorsHistory');
+ const title=document.getElementById('honorsHistoryTitle');
+ const content=document.getElementById('honorsHistoryContent');
+ if(!panel||!title||!content)return;
+ const names={CHAMPION:'Historial de campeones',PLAYMAKER:'Historial de PLAYMAKERS','STAT LEADER':'Líderes estadísticos','RECORD HOLDER':'Historial de récords','DYNASTY HOLDER':'Historial de equipos campeones'};
+ title.textContent=names[kind]||kind;
+ const rows=[...publicHonorsAwards.filter(x=>x.honor_type===kind).map(x=>({...x,source:'award'})),...publicHonorRecords.filter(x=>x.honor_type===kind).map(x=>({...x,source:'record'}))];
+ if(!rows.length){content.innerHTML='<div class="empty-state"><b>SIN REGISTROS TODAVÍA</b>Este historial aparecerá aquí cuando POWER+ registre oficialmente este reconocimiento.</div>';}
+ else{
+  content.innerHTML=rows.map(x=>{
+   const isRecord=x.source==='record';
+   const holder=isRecord?(kind==='DYNASTY HOLDER'?(x.team?.name||'Equipo'):(x.players?.full_name||'Jugador')):(x.players?.full_name||x.teams?.name||'Reconocimiento');
+   const meta=isRecord?(kind==='DYNASTY HOLDER'?`${Number(x.record_value)||0} campeonatos`:`${x.stat_key||'Récord'}: ${x.record_value}`):[x.teams?.name,x.category,x.stat_label,x.stat_value].filter(v=>v!==null&&v!==undefined&&v!=='').join(' · ');
+   const date=x.awarded_at||x.updated_at;
+   return `<article class="honor-history-row"><div><strong>${esc(holder)}</strong>${meta?`<small>${esc(meta)}</small>`:''}</div><small>${esc(date?String(date).slice(0,10):'')}</small></article>`;
+  }).join('');
+ }
+ panel.hidden=false;
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+const honorsGrid=document.getElementById('honorsGrid');
+if(honorsGrid)honorsGrid.addEventListener('click',event=>{const card=event.target.closest('[data-honor-type]');if(card)openHonorsHistory(card.dataset.honorType);});
+const honorsHistoryBack=document.getElementById('honorsHistoryBack');
+if(honorsHistoryBack)honorsHistoryBack.addEventListener('click',()=>{const panel=document.getElementById('honorsHistory');panel.hidden=true;document.getElementById('honors').scrollIntoView({behavior:'smooth',block:'start'});});
 function tournamentLogo(t){const key=`${t?.id||''} ${t?.name||''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(key.includes('monday')||key.includes('lunes'))return 'assets/tournaments/monday-night.png';if(key.includes('respect')||key.includes('jueves'))return 'assets/tournaments/respect-thursday.png';if(key.includes('thunder'))return 'assets/tournaments/thunder-thursday.png';if(key.includes('showtime')||key.includes('saturday')||key.includes('sabado'))return 'assets/tournaments/saturday-showtime.png';return '';}
 function render(){document.getElementById('tournamentGrid').innerHTML=tournaments.map((t,i)=>{const logo=tournamentLogo(t);return `<button class="tournament-card" data-open="${esc(t.id)}">${logo?`<img class="tournament-card-logo" src="${logo}" alt="Logo ${esc(t.name)}" loading="lazy">`:''}<span class="number">PFL · ${esc(t.edition?.edition_name?`${t.edition.edition_name} · `:'')}${esc(t.edition?.season_year||t.season||'')}</span><strong>${esc(t.name)}</strong><small>${esc(t.slogan||'POWER FLAG LEAGUE')}</small></button>`}).join('')||'<div class="empty-state">No hay torneos publicados.</div>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTournament(b.dataset.open));if(selected&&tournaments.some(t=>t.id===selected))showDetail(activeTab);}
 function openTournament(id){selected=id;teamView=null;if(requestedTab){activeTab=requestedTab;requestedTab=null;}document.getElementById('connectionStatus').hidden=true;document.querySelectorAll('[data-open]').forEach(b=>b.classList.remove('module-choice-target'));document.getElementById('detalle').hidden=false;document.getElementById('detailTitle').textContent=name(id);document.getElementById('detailSlogan').textContent=tournaments.find(t=>t.id===id)?.slogan||'';const detailLogo=document.getElementById('detailTournamentLogo');const logo=tournamentLogo(tournaments.find(t=>t.id===id));if(detailLogo){detailLogo.src=logo||'pfl-logo-original.png';detailLogo.alt=logo?`Logo ${name(id)}`:'Logo POWER FLAG LEAGUE';}document.getElementById('detalle').scrollIntoView({behavior:'smooth'});showDetail(activeTab)}
