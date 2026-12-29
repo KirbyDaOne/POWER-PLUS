@@ -68,6 +68,7 @@ function powerTournamentLogo(tournament){
  if(name.includes('respect')||name.includes('jueves'))return 'assets/tournaments/respect-thursday.png';
  if(name.includes('thunder'))return 'assets/tournaments/thunder-thursday.png';
  if(name.includes('showtime')||name.includes('saturday')||name.includes('sabado'))return 'assets/tournaments/saturday-showtime.png';
+ if(name.includes('acapulco'))return 'assets/tournaments/acapulco-pie-de-la-cuesta-2027.png';
  return '';
 }
 
@@ -143,9 +144,9 @@ function renderPane(){
   const editionLabel=x=>`${String(x.edition_name||'').trim().toUpperCase()} — ${x.season_year}`;
   const stateLabel=x=>x==='ACTIVA'?'ACTIVA':x==='CERRADA'?'CERRADA':'EN PREPARACIÓN';
   const stateColor=x=>x==='ACTIVA'?'#83e0a7':x==='CERRADA'?'#e8c547':'#b9c2d0';
-  const editionNames=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
-  const tournamentNames=['MONDAY NIGHT','RESPECT THURSDAY','THUNDER THURSDAY','SATURDAY SHOWTIME'];
-  const tournamentSlogans=['THE GAME BEGINS HERE','EARN THE RESPECT','UNLEASH THE THUNDER','OWN THE SPOTLIGHT'];
+  const editionNames=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY','PRIMAVERA','OTOÑO'];
+  const tournamentNames=['MONDAY NIGHT','RESPECT THURSDAY','THUNDER THURSDAY','SATURDAY SHOWTIME','ACAPULCO'];
+  const tournamentSlogans=['THE GAME BEGINS HERE','EARN THE RESPECT','UNLEASH THE THUNDER','OWN THE SPOTLIGHT','PIE DE LA CUESTA'];
   const powerCategories=['FEMENIL','VARONIL','MIXTO','35+','40+'];
   const years=[...new Set([...cache.seasons.map(x=>Number(x.season_year)),...editions.map(x=>Number(x.season_year))])].sort((a,b)=>b-a);
   const yearGroups=years.map(year=>{
@@ -291,7 +292,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
  if(pane==='seasons'){
   const editions=[...(cache.season_editions||[])].sort((a,b)=>Number(b.season_year)-Number(a.season_year)||Number(b.edition_number)-Number(a.edition_number));
   const years=[...new Set([...cache.seasons.map(x=>Number(x.season_year)),...editions.map(x=>Number(x.season_year))])].sort((a,b)=>b-a);
-  const editionNames=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
+  const editionNames=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY','PRIMAVERA','OTOÑO'];
   const editionLabel=x=>`${x.edition_name?x.edition_name+' · ':''}${x.season_year}`;
   const yearGroups=years.map(year=>{
    const yearEditions=editions.filter(x=>Number(x.season_year)===year);
@@ -354,11 +355,11 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   const availableEditions=allOpenEditions.filter(x=>String(x.edition_name||'').trim());
   const unnamedEditions=allOpenEditions.filter(x=>!String(x.edition_name||'').trim());
   const editionLabel=x=>`${String(x.edition_name||'EDICIÓN SIN NOMBRE').trim().toUpperCase()} — ${x.season_year}`;
-  const tournamentNames=['MONDAY NIGHT','RESPECT THURSDAY','THUNDER THURSDAY','SATURDAY SHOWTIME'];
-  const tournamentSlogans=['THE GAME BEGINS HERE','EARN THE RESPECT','UNLEASH THE THUNDER','OWN THE SPOTLIGHT'];
+  const tournamentNames=['MONDAY NIGHT','RESPECT THURSDAY','THUNDER THURSDAY','SATURDAY SHOWTIME','ACAPULCO'];
+  const tournamentSlogans=['THE GAME BEGINS HERE','EARN THE RESPECT','UNLEASH THE THUNDER','OWN THE SPOTLIGHT','PIE DE LA CUESTA'];
   const powerCategories=['FEMENIL','VARONIL','MIXTO','35+','40+'];
   const noEditions=!availableEditions.length;
-  const editionNamesInline=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
+  const editionNamesInline=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY','PRIMAVERA','OTOÑO'];
   const editionCards=allOpenEditions.map(x=>{const linked=cache.tournaments.filter(t=>String(t.season_edition_id)===String(x.id));const state=x.status||'BORRADOR';return `<article class="data-row" style="display:block;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>${esc(editionLabel(x))}</strong><span style="font-weight:800;color:${state==='ACTIVA'?'#83e0a7':'#b9c2d0'}">${esc(state==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN')}</span></div><small>${linked.length} torneo(s) vinculados</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${state!=='ACTIVA'?`<button type="button" class="action-button" data-activate-edition="${x.id}">Activar edición</button>`:''}<button type="button" class="action-button danger" data-delete-edition-inline="${x.id}">Eliminar edición</button></div></article>`}).join('');
   el.innerHTML=`<p class="admin-note"><strong>ADMINISTRACIÓN UNIFICADA.</strong> En esta pantalla puedes crear ediciones y registrar los torneos que pertenecen a ellas. La app pública muestra torneos activos vinculados a ediciones ACTIVAS o CERRADAS.</p>
    <section class="data-row" style="display:block;margin:14px 0"><h3>1. CREAR EDICIÓN</h3><form id="createEditionInline" class="admin-form"><label>Año<input name="season_year" type="number" min="2000" max="2200" placeholder="Ej. 2027" required></label><label>Nombre temático<input name="edition_name" type="text" list="powerEditionNamesInline" placeholder="Ej. GENESIS" required></label><datalist id="powerEditionNamesInline">${editionNamesInline.map(n=>`<option value="${n}">`).join('')}</datalist><label>Fecha de inicio<input name="start_date" type="date"></label><label>Fecha de cierre (opcional)<input name="end_date" type="date"></label><button class="action-button full" type="submit">CREAR EDICIÓN</button><p id="editionInlineStatus" class="admin-note"></p></form></section>
