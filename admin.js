@@ -232,9 +232,12 @@ function renderPane(){
 
 Esta acción solo está disponible porque no tiene equipos ni partidos registrados. No se borrará la edición.`))return;
    button.disabled=true;button.textContent='Eliminando…';status.textContent='Eliminando torneo…';
-   const {error}=await sb.rpc('delete_tournament_complete',{p_tournament_id:id});
-   if(error){button.disabled=false;button.textContent='Eliminar torneo';status.textContent=`No se pudo eliminar el torneo: ${error.message}`;powerNotice(status.textContent,'error');return;}
-   status.textContent=`Torneo ${tournament.name} eliminado. La edición se conservó.`;powerNotice(`✓ Torneo ${tournament.name} eliminado.`);await fetchLists();
+   try{
+    const result=await sb.from('tournaments').delete().eq('id',id).select('id');
+    if(result.error)throw result.error;
+    if(!result.data||result.data.length!==1)throw new Error('Supabase no confirmó el borrado. Verifica los permisos RLS de administrador.');
+    status.textContent=`Torneo ${tournament.name} eliminado. La edición se conservó.`;powerNotice(`✓ Torneo ${tournament.name} eliminado.`);await fetchLists();
+   }catch(error){button.disabled=false;button.textContent='Eliminar torneo';status.textContent=`No se pudo eliminar el torneo: ${error.message||error}`;powerNotice(status.textContent,'error');}
   }));
   el.querySelectorAll('[data-delete-edition]').forEach(button=>button.addEventListener('click',async()=>{
    const id=button.dataset.deleteEdition;const edition=editions.find(x=>String(x.id)===String(id));if(!edition)return;
@@ -378,8 +381,9 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
    if(!confirm(`¿Eliminar definitivamente ${tournament.name} de ${editionLabel(edition)}?\n\nEl torneo no tiene equipos ni partidos asociados. La edición se conservará. Esta acción no se puede deshacer.`))return;
    button.disabled=true;button.textContent='Eliminando…';status.textContent='Eliminando torneo…';
    try{
-    const result=await sb.rpc('delete_tournament_complete',{p_tournament_id:id});
+    const result=await sb.from('tournaments').delete().eq('id',id).select('id');
     if(result.error)throw result.error;
+    if(!result.data||result.data.length!==1)throw new Error('Supabase no confirmó el borrado. Verifica los permisos RLS de administrador.');
     status.textContent=`Torneo ${tournament.name} eliminado correctamente. La edición y los demás datos se conservaron.`;
     await fetchLists();
    }catch(error){button.disabled=false;button.textContent='Eliminar torneo';status.textContent=`No se pudo eliminar el torneo: ${error.message||error}`;powerNotice(status.textContent,'error');}
