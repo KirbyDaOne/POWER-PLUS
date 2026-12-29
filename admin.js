@@ -151,23 +151,65 @@ function renderPane(){
   const competitionForm=el.querySelector('#createCompetitionForm');
   competitionForm.elements.copy_from.addEventListener('change',()=>{const source=cache.tournaments.find(t=>String(t.id)===String(competitionForm.elements.copy_from.value));if(!source)return;competitionForm.elements.tournament_name.value=source.name||'';competitionForm.elements.slogan.value=source.slogan||'';const selected=Array.isArray(source.categories)&&source.categories.length?source.categories:['FEMENIL','VARONIL','MIXTO','35+','40+'];competitionForm.querySelectorAll('input[name=categories]').forEach(c=>c.checked=selected.includes(c.value));});
   competitionForm.addEventListener('submit',async e=>{
-   e.preventDefault();const button=competitionForm.querySelector('button[type="submit"]');const year=Number(competitionForm.elements.season_year.value);const editionName=competitionForm.elements.edition_name.value.trim().toUpperCase();const start=competitionForm.elements.start_date.value||null;const end=competitionForm.elements.end_date.value||null;const tournamentName=competitionForm.elements.tournament_name.value.trim();const slogan=competitionForm.elements.slogan.value.trim();const activate=competitionForm.elements.activate.checked;const categories=[...competitionForm.querySelectorAll('input[name=categories]:checked')].map(x=>x.value);const formStatus=competitionForm.querySelector('#competitionFormStatus');
-   if(!Number.isInteger(year)||year<2000||year>2200){formStatus.textContent='Captura un año válido entre 2000 y 2200.';return;}
-   if(!editionName||!tournamentName){formStatus.textContent='Completa el nombre de la edición y del torneo.';return;}
-   if(!categories.length){formStatus.textContent='Selecciona al menos una categoría para este torneo.';return;}
-   if(start&&end&&end<start){formStatus.textContent='La fecha de cierre no puede ser anterior al inicio.';return;}
-   let edition=editions.find(x=>Number(x.season_year)===year&&String(x.edition_name||'').trim().toUpperCase()===editionName);
-   if(edition&&edition.status==='CERRADA'){formStatus.textContent='Esta edición ya está cerrada y protegida. No se puede agregar un torneo.';return;}
-   if(edition&&cache.tournaments.some(t=>String(t.season_edition_id)===String(edition.id)&&String(t.name||'').trim().toLowerCase()===tournamentName.toLowerCase())){formStatus.textContent='Ese torneo ya existe dentro de esta edición. No se creó ningún duplicado.';return;}
-   if(activate&&editions.some(x=>x.status==='ACTIVA'&&(!edition||String(x.id)!==String(edition.id)))){formStatus.textContent='Ya existe otra edición activa. Ciérrala antes de activar esta competencia.';return;}
-   button.disabled=true;button.textContent='GUARDANDO…';formStatus.textContent='Guardando temporada, edición y torneo…';
-   let parent=cache.seasons.find(x=>Number(x.season_year)===year);
-   if(!parent){const {data,error}=await sb.from('seasons').insert({season_year:year,status:'BORRADOR',start_date:start}).select('*').single();if(error){button.disabled=false;button.textContent='GUARDAR Y ACTIVAR COMPETENCIA';formStatus.textContent=`No se pudo crear la temporada (${error.code||'sin código'}): ${error.message}`;return;}parent=data;}
-   if(!edition){const nextNumber=Math.max(0,...editions.filter(x=>Number(x.season_year)===year).map(x=>Number(x.edition_number)||0))+1;const payload={season_year:year,edition_number:nextNumber,edition_name:editionName,start_date:start,end_date:end,status:'BORRADOR'};const result=await sb.from('season_editions').insert(payload).select('*').single();if(result.error){button.disabled=false;button.textContent='GUARDAR Y ACTIVAR COMPETENCIA';formStatus.textContent=`No se pudo crear la edición (${result.error.code||'sin código'}): ${result.error.message}`;return;}edition=result.data;}
-   if(activate&&edition.status!=='ACTIVA'){const {error}=await sb.from('season_editions').update({status:'ACTIVA',closed_at:null}).eq('id',edition.id);if(error){button.disabled=false;button.textContent='GUARDAR Y ACTIVAR COMPETENCIA';formStatus.textContent=`La edición quedó registrada, pero no se pudo activar: ${error.message}. No se creó todavía el torneo.`;await fetchLists();return;}edition={...edition,status:'ACTIVA'};}
-   const {error:tournamentError}=await sb.from('tournaments').insert({name:tournamentName,slogan:slogan||null,season:Number(edition.season_year),season_edition_id:edition.id,is_active:true,categories}).select('*').single();
-   if(tournamentError){button.disabled=false;button.textContent='GUARDAR Y ACTIVAR COMPETENCIA';formStatus.textContent=`La edición ${editionName} quedó guardada${activate?' y activada':''}, pero el torneo no se pudo crear (${tournamentError.code||'sin código'}): ${tournamentError.message}`;await fetchLists();return;}
-   formStatus.textContent=`✓ ${tournamentName} quedó registrado en ${editionName} · ${year}${activate?' y la edición está ACTIVA':'.'}`;powerNotice(`✓ Competencia ${editionName} · ${tournamentName} guardada${activate?' y activada':''}.`);competitionForm.reset();competitionForm.elements.activate.checked=true;await fetchLists();
+   e.preventDefault();
+   const button=competitionForm.querySelector('button[type="submit"]');
+   const formStatus=competitionForm.querySelector('#competitionFormStatus');
+   const originalLabel=button.textContent;
+   const showError=(message)=>{formStatus.textContent=message;powerNotice(message,'error');};
+   const resetButton=()=>{button.disabled=false;button.textContent=originalLabel;};
+   try{
+    const year=Number(competitionForm.elements.season_year.value);
+    const editionName=String(competitionForm.elements.edition_name.value||'').trim().toUpperCase();
+    const start=competitionForm.elements.start_date.value||null;
+    const end=competitionForm.elements.end_date.value||null;
+    const tournamentName=String(competitionForm.elements.tournament_name.value||'').trim();
+    const slogan=String(competitionForm.elements.slogan.value||'').trim();
+    const activate=competitionForm.elements.activate.checked;
+    const categories=[...competitionForm.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value);
+    if(!Number.isInteger(year)||year<2000||year>2200){showError('Captura un año válido entre 2000 y 2200.');return;}
+    if(!editionName||!tournamentName){showError('Completa el nombre de la edición y del torneo.');return;}
+    if(!categories.length){showError('Selecciona al menos una categoría.');return;}
+    if(start&&end&&end<start){showError('La fecha de cierre no puede ser anterior al inicio.');return;}
+    let edition=editions.find(x=>Number(x.season_year)===year&&String(x.edition_name||'').trim().toUpperCase()===editionName);
+    if(edition&&edition.status==='CERRADA'){showError('Esta edición está CERRADA y protegida. No se puede agregar un torneo.');return;}
+    const existing=cache.tournaments.find(t=>String(t.season_edition_id)===String(edition?.id)&&String(t.name||'').trim().toLowerCase()===tournamentName.toLowerCase());
+    if(existing){showError(`El torneo ${tournamentName} ya está registrado en ${editionName}. No se creó un duplicado.`);return;}
+    if(activate&&editions.some(x=>x.status==='ACTIVA'&&(!edition||String(x.id)!==String(edition.id)))){showError('Ya existe otra edición ACTIVA. Primero debes cerrarla antes de activar esta.');return;}
+    button.disabled=true;button.textContent='GUARDANDO…';formStatus.textContent='Paso 1 de 3: verificando temporada…';
+    let parent=cache.seasons.find(x=>Number(x.season_year)===year);
+    if(!parent){
+     const result=await sb.from('seasons').insert({season_year:year,status:'BORRADOR',start_date:start}).select('*').single();
+     if(result.error)throw new Error(`No se pudo crear la temporada (${result.error.code||'sin código'}): ${result.error.message}`);
+     parent=result.data;
+    }
+    formStatus.textContent='Paso 2 de 3: verificando edición…';
+    if(!edition){
+     const nextNumber=Math.max(0,...editions.filter(x=>Number(x.season_year)===year).map(x=>Number(x.edition_number)||0))+1;
+     const result=await sb.from('season_editions').insert({season_year:year,edition_number:nextNumber,edition_name:editionName,start_date:start,end_date:end,status:'BORRADOR'}).select('*').single();
+     if(result.error)throw new Error(`La temporada existe, pero no se pudo crear la edición (${result.error.code||'sin código'}): ${result.error.message}`);
+     edition=result.data;
+    }
+    if(activate&&edition.status!=='ACTIVA'){
+     const result=await sb.from('season_editions').update({status:'ACTIVA',closed_at:null}).eq('id',edition.id).select('id,status').maybeSingle();
+     if(result.error)throw new Error(`La edición existe, pero no se pudo activar (${result.error.code||'sin código'}): ${result.error.message}`);
+     if(!result.data||result.data.status!=='ACTIVA')throw new Error('Supabase no confirmó la activación de la edición. Revisa los permisos RLS de administrador.');
+     edition={...edition,status:'ACTIVA'};
+    }
+    formStatus.textContent='Paso 3 de 3: registrando torneo…';
+    const payload={name:tournamentName,slogan:slogan||null,season:Number(edition.season_year),season_edition_id:edition.id,is_active:true,categories};
+    const inserted=await sb.from('tournaments').insert(payload).select('id,name,season,season_edition_id,is_active').single();
+    if(inserted.error)throw new Error(`La edición ${editionName} está guardada${activate?' y activa':''}, pero el torneo NO se pudo registrar (${inserted.error.code||'sin código'}): ${inserted.error.message}`);
+    if(!inserted.data||String(inserted.data.season_edition_id)!==String(edition.id)||inserted.data.is_active!==true)throw new Error('Supabase no confirmó que el torneo quedara activo y vinculado a la edición seleccionada.');
+    formStatus.textContent=`✓ TORNEO REGISTRADO: ${tournamentName} · ${editionName} ${year}. Ya está guardado y activo.`;
+    powerNotice(`✓ ${tournamentName} quedó registrado en ${editionName} ${year}.`);
+    competitionForm.reset();
+    competitionForm.elements.activate.checked=true;
+    await fetchLists();
+    const saved=cache.tournaments.some(t=>String(t.id)===String(inserted.data.id));
+    if(!saved)formStatus.textContent=`El torneo fue insertado en Supabase, pero no se pudo volver a leer desde el panel. Revisa permisos de lectura. ID: ${inserted.data.id}`;
+   }catch(error){
+    showError(`No se completó el alta del torneo. ${error?.message||String(error)}`);
+   }finally{resetButton();}
   });
   el.querySelectorAll('[data-edit-edition-name]').forEach(button=>button.addEventListener('click',()=>{const form=el.querySelector(`[data-edition-name-form="${button.dataset.editEditionName}"]`);if(form)form.hidden=!form.hidden;}));
   el.querySelectorAll('[data-cancel-edition-name]').forEach(button=>button.addEventListener('click',()=>{const form=el.querySelector(`[data-edition-name-form="${button.dataset.cancelEditionName}"]`);if(form)form.hidden=true;}));
@@ -204,35 +246,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
    if(error){status.textContent=`No se pudo eliminar la edición: ${error.message}`;await fetchLists();return;}
    status.textContent=`Edición ${editionLabel(edition)} eliminada.`;powerNotice('✓ Edición eliminada.');await fetchLists();
   }));
-  el.querySelectorAll('[data-edition-status]').forEach(button=>button.addEventListener('click',async()=>{
-   const id=button.dataset.editionStatus;
-   const next=button.dataset.nextStatus;
-   const edition=editions.find(x=>String(x.id)===String(id));
-   if(!edition){status.textContent='No se encontró la edición seleccionada. Actualiza el panel e inténtalo de nuevo.';powerNotice(status.textContent,'error');return;}
-   if(edition.status==='CERRADA'){status.textContent='Esta edición está CERRADA y protegida. No se puede reabrir ni modificar.';powerNotice(status.textContent,'error');return;}
-   if(next==='ACTIVA'&&editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){
-    status.textContent='Ya existe otra edición ACTIVA. Primero ciérrala o pásala a BORRADOR y después activa esta.';
-    powerNotice(status.textContent,'error');return;
-   }
-   const title=editionLabel(edition);
-   if(!confirm(`${next==='CERRADA'?'¿Cerrar':next==='ACTIVA'?'¿Activar':'¿Pasar a borrador'} ${title}? Los datos históricos se conservarán.`))return;
-   const originalText=button.textContent;
-   button.disabled=true;button.textContent='Actualizando…';status.textContent='Actualizando edición en Supabase…';
-   try{
-    const payload={status:next,closed_at:next==='CERRADA'?new Date().toISOString():null};
-    const {data,error}=await sb.from('season_editions').update(payload).eq('id',id).select('id,status').maybeSingle();
-    if(error)throw error;
-    if(!data)throw new Error('Supabase no confirmó ningún registro actualizado. Revisa que tu cuenta tenga permisos de administrador (RLS) y que la edición siga existiendo.');
-    if(data.status!==next)throw new Error(`La base de datos devolvió el estado ${data.status||'sin estado'} en lugar de ${next}.`);
-    status.textContent=`✓ ${title} actualizada a ${next}.`;
-    powerNotice(`✓ ${title} ahora está ${next}.`);
-    await fetchLists();
-   }catch(error){
-    button.disabled=false;button.textContent=originalText;
-    status.textContent=`No se pudo actualizar la edición (${error.code||'sin código'}): ${error.message||error}`;
-    powerNotice(status.textContent,'error');
-   }
-  }));
+  el.querySelectorAll('[data-edition-status]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.editionStatus,next=button.dataset.nextStatus,edition=editions.find(x=>String(x.id)===String(id));if(!edition||edition.status==='CERRADA')return;if(next==='ACTIVA'&&editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){status.textContent='Ya existe otra edición activa. Cierra esa edición antes de activar esta.';return;}if(!confirm(`${next==='CERRADA'?'¿Cerrar':'¿Activar'} ${editionLabel(edition)}? Los datos históricos se conservarán.`))return;button.disabled=true;status.textContent='Actualizando edición…';const {error}=await sb.from('season_editions').update({status:next,closed_at:next==='CERRADA'?new Date().toISOString():null}).eq('id',id);if(error){button.disabled=false;status.textContent=`No se pudo actualizar la edición (${error.code||'sin código'}): ${error.message}`;return;}status.textContent=`${editionLabel(edition)} actualizada.`;await fetchLists();}));
   return;
  }
  if(pane==='seasons'){
