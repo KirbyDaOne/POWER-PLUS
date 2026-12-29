@@ -436,3 +436,12 @@ body:has(.admin-page-shell) { min-height:100vh; }
 .detail-brand h2{margin:0}
 .detail-brand .muted{margin:6px 0 0}
 @media(max-width:760px){.tournament-card-logo{height:90px}.detail-brand{gap:12px}.detail-tournament-logo{width:38%;height:105px}.detail-brand h2{font-size:23px}}
+
+/* POWER+ HONORS */
+#honors .info-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:stretch}
+#honors .honors-card{cursor:default;text-align:left;min-height:230px}
+#honors .honors-winners{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+#honors .honors-winners li{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;display:grid;gap:4px}
+#honors .honors-winners li strong{color:#f1c75b;font-size:.92rem}
+#honors .honors-winners li small,.honors-empty{color:#aab3c0;font-size:.78rem}
+#honors .honors-empty{font-weight:800;letter-spacing:.06em}

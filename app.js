@@ -2,10 +2,13 @@ const supaReady = window.POWER_SUPABASE_URL?.startsWith('https://') && !window.P
 const client = supaReady ? window.supabase.createClient(window.POWER_SUPABASE_URL, window.POWER_SUPABASE_ANON_KEY) : null;
 const seedTournaments=[{id:'monday',name:'MONDAY NIGHT',slogan:'THE GAME BEGINS HERE'},{id:'respect',name:'RESPECT THURSDAY',slogan:'EARN THE RESPECT'},{id:'thunder',name:'THUNDER THURSDAY',slogan:'UNLEASH THE THUNDER'},{id:'showtime',name:'SATURDAY SHOWTIME',slogan:'OWN THE SPOTLIGHT'}];
 let tournaments=[],teams=[],games=[],stats=[],playmakers=[],selected='',activeTab='calendar',requestedTab=null,teamView=null,standingsSort={key:'official',dir:'asc'},leadersSort={key:'td',dir:-1};
+let publicHonorsAwards=[],publicHonorRecords=[];
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=id=>tournaments.find(t=>t.id===id)?.name||'Torneo';
 const editionLabel=t=>t?.edition?`${t.edition.edition_name?`${t.edition.edition_name} · `:''}${t.edition.season_year}`:String(t?.season||'');
 async function refresh(){
+ await refreshPublicHonors();
  if(!client){tournaments=seedTournaments;teams=[];games=[];stats=[];playmakers=[];document.getElementById('connectionStatus').hidden=false;document.getElementById('connectionStatus').textContent='Modo de demostración: falta configurar la conexión con Supabase. No se muestran datos oficiales.';render();return;}
  // La versión pública solo muestra temporadas ACTIVAS o CERRADAS.
  // Las temporadas BORRADOR permanecen disponibles únicamente en administración.
@@ -23,6 +26,40 @@ async function refresh(){
  stats=(d.data||[]).filter(x=>visibleTournamentIds.has(x.matches?.tournament_id)).map(x=>({...x,tournament_id:x.matches?.tournament_id,category:x.matches?.category,round_number:x.matches?.round_number,player:x.players?.full_name,jersey:x.players?.jersey_number,team:x.teams?.name,td:Number(x.passing_touchdowns||0)+Number(x.receiving_touchdowns||0)+Number(x.rushing_touchdowns||0),interceptions:x.interceptions,sacks:x.sacks,pass_td:x.passing_touchdowns,rush_td:x.rushing_touchdowns,recv_td:x.receiving_touchdowns}));
  playmakers=(e.data||[]).filter(x=>visibleTournamentIds.has(x.matches?.tournament_id));
  document.getElementById('connectionStatus').hidden=true;render();
+}
+async function refreshPublicHonors(){
+ const grid=document.getElementById('honorsGrid');
+ if(!grid)return;
+ if(!client){renderPublicHonors();return;}
+ const [a,r]=await Promise.all([
+  client.from('power_honor_awards').select('honor_type,category,stat_label,stat_value,awarded_at,players(full_name),teams(name)').order('awarded_at',{ascending:false}),
+  client.from('power_honor_records').select('honor_type,stat_key,record_value,updated_at,players(full_name),team:team_identities(name)').order('honor_type')
+ ]);
+ if(a.error)console.error('POWER+ HONORS awards:',a.error);
+ if(r.error)console.error('POWER+ HONORS records:',r.error);
+ publicHonorsAwards=a.error?[]:(a.data||[]);
+ publicHonorRecords=r.error?[]:(r.data||[]);
+ renderPublicHonors();
+}
+function renderPublicHonors(){
+ const grid=document.getElementById('honorsGrid');if(!grid)return;
+ const definitions=[
+  {kind:'CHAMPION',icon:'🏆',description:'Campeones oficiales de cada torneo y categoría.'},
+  {kind:'PLAYMAKER',icon:'⭐',description:'Reconocimiento oficial por partido.'},
+  {kind:'STAT LEADER',icon:'🥇',description:'Líderes estadísticos al cierre de cada edición.'},
+  {kind:'RECORD HOLDER',icon:'💎',description:'Poseedores vigentes de récords individuales históricos.'},
+  {kind:'DYNASTY HOLDER',icon:'👑',description:'Equipo con más campeonatos históricos.'}
+ ];
+ const rows=[...publicHonorsAwards.map(x=>({...x,source:'award'})),...publicHonorRecords.map(x=>({...x,source:'record'}))];
+ grid.innerHTML=definitions.map(d=>{
+  const matches=rows.filter(x=>x.honor_type===d.kind);
+  const detail=matches.length?matches.map(x=>{
+   const holder=x.source==='record'?(d.kind==='DYNASTY HOLDER'?(x.team?.name||'Equipo'): (x.players?.full_name||'Jugador')):(x.players?.full_name||x.teams?.name||'Reconocimiento');
+   const extra=x.source==='record'?(d.kind==='DYNASTY HOLDER'?`${Number(x.record_value)||0} campeonatos`:`${x.stat_key||'Récord'}: ${x.record_value}`):[x.teams?.name,x.category,x.stat_label,x.stat_value].filter(v=>v!==null&&v!==undefined&&v!=='').join(' · ');
+   return `<li><strong>${esc(holder)}</strong>${extra?`<small>${esc(extra)}</small>`:''}</li>`;
+  }).join(''):'<li class="honors-empty">SIN GANADOR REGISTRADO</li>';
+  return `<article class="info-card honors-card"><span class="info-icon">${d.icon}</span><h3>${d.kind}</h3><p>${d.description}</p><ul class="honors-winners">${detail}</ul></article>`;
+ }).join('');
 }
 function tournamentLogo(t){const key=`${t?.id||''} ${t?.name||''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(key.includes('monday')||key.includes('lunes'))return 'assets/tournaments/monday-night.png';if(key.includes('respect')||key.includes('jueves'))return 'assets/tournaments/respect-thursday.png';if(key.includes('thunder'))return 'assets/tournaments/thunder-thursday.png';if(key.includes('showtime')||key.includes('saturday')||key.includes('sabado'))return 'assets/tournaments/saturday-showtime.png';return '';}
 function render(){document.getElementById('tournamentGrid').innerHTML=tournaments.map((t,i)=>{const logo=tournamentLogo(t);return `<button class="tournament-card" data-open="${esc(t.id)}">${logo?`<img class="tournament-card-logo" src="${logo}" alt="Logo ${esc(t.name)}" loading="lazy">`:''}<span class="number">PFL · ${esc(t.edition?.edition_name?`${t.edition.edition_name} · `:'')}${esc(t.edition?.season_year||t.season||'')}</span><strong>${esc(t.name)}</strong><small>${esc(t.slogan||'POWER FLAG LEAGUE')}</small></button>`}).join('')||'<div class="empty-state">No hay torneos publicados.</div>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTournament(b.dataset.open));if(selected&&tournaments.some(t=>t.id===selected))showDetail(activeTab);}
@@ -113,19 +150,19 @@ async function openPlayer(playerId,membershipId){
  el.innerHTML='<div class="empty-state">Cargando biografía deportiva completa…</div>';
  const [playerRes,membershipRes,statsRes,awardRes,championshipRes,leadershipRes,tournamentRes,honorAwardsRes,honorRecordsRes]=await Promise.all([
   client.from('players').select('id,full_name,jersey_number,photo_url,player_status').eq('id',playerId).maybeSingle(),
-  client.from('player_team_memberships').select('id,team_id,tournament_id,category,position,start_date,end_date,teams(name,identity_id)').eq('player_id',playerId).order('start_date',{ascending:true}),
+  client.from('player_team_memberships').select('id,team_id,tournament_id,category,position,start_date,end_date,teams(name)').eq('player_id',playerId).order('start_date',{ascending:true}),
   client.from('player_match_stats').select('id,match_id,team_id,passing_touchdowns,rushing_touchdowns,receiving_touchdowns,touchdowns,interceptions,sacks,ejected,matches!inner(id,tournament_id,category,round_number,match_type,game_date,status,home_team_id,away_team_id),teams(name)').eq('player_id',playerId),
   client.from('playmaker_awards').select('id,match_id,team_id,official_name,awarded_at,matches(tournament_id,category,round_number,game_date),teams(name)').eq('player_id',playerId),
   client.from('player_championships').select('id,tournament_id,team_id,category,awarded_date,notes,teams(name)').eq('player_id',playerId),
   client.from('player_stat_leaderships').select('id,tournament_id,team_id,category,stat_key,stat_label,stat_value,scope,awarded_date,teams(name)').eq('player_id',playerId),
   client.from('tournaments').select('id,name,season,edition:season_editions(season_year,edition_name)'),
   client.from('power_honor_awards').select('honor_type,category,stat_label,stat_value,awarded_at').eq('player_id',playerId),
-  client.from('power_honor_records').select('honor_type,stat_key,record_value,updated_at,player_id,team_id')
+  client.from('power_honor_records').select('honor_type,stat_key,record_value,updated_at').eq('player_id',playerId)
  ]);
  const failed=[playerRes,membershipRes,statsRes,awardRes,championshipRes,leadershipRes,tournamentRes].find(r=>r.error);
  if(failed){console.error('Error al cargar biografía:',failed.error);el.innerHTML='<div class="empty-state">No se pudo cargar la biografía completa. Intenta nuevamente.</div>';return;}
  const p=playerRes.data;if(!p){el.innerHTML='<div class="empty-state">No se encontró el jugador.</div>';return;}
- const memberships=membershipRes.data||[],rows=statsRes.data||[],awards=awardRes.data||[],championships=championshipRes.data||[],leaderships=leadershipRes.data||[],honorAwards=honorAwardsRes.error?[]:(honorAwardsRes.data||[]),allHonorRecords=honorRecordsRes.error?[]:(honorRecordsRes.data||[]),teamIdentityIds=new Set(memberships.map(m=>m.teams?.identity_id).filter(Boolean)),honorRecords=allHonorRecords.filter(x=>x.player_id===playerId||(x.honor_type==='DYNASTY HOLDER'&&x.team_id&&teamIdentityIds.has(x.team_id))),tournamentMap=Object.fromEntries((tournamentRes.data||[]).map(t=>[t.id,t]));
+ const memberships=membershipRes.data||[],rows=statsRes.data||[],awards=awardRes.data||[],championships=championshipRes.data||[],leaderships=leadershipRes.data||[],honorAwards=honorAwardsRes.error?[]:(honorAwardsRes.data||[]),honorRecords=honorRecordsRes.error?[]:(honorRecordsRes.data||[]),tournamentMap=Object.fromEntries((tournamentRes.data||[]).map(t=>[t.id,t]));
  const sum=(list,key)=>list.reduce((n,x)=>n+Number(x[key]||0),0);
  const career={games:new Set(rows.map(x=>x.match_id)).size,pass:sum(rows,'passing_touchdowns'),rush:sum(rows,'rushing_touchdowns'),recv:sum(rows,'receiving_touchdowns'),td:sum(rows,'passing_touchdowns')+sum(rows,'receiving_touchdowns')+sum(rows,'rushing_touchdowns'),ints:sum(rows,'interceptions'),sacks:sum(rows,'sacks'),ejections:rows.filter(x=>x.ejected).length};
  const byKey=new Map();
@@ -142,11 +179,9 @@ async function openPlayer(playerId,membershipId){
   ...honorAwards.map(x=>({kind:x.honor_type,label:[x.stat_label,x.stat_value,x.category].filter(Boolean).join(' · '),date:x.awarded_at})),
   ...honorRecords.map(x=>({kind:x.honor_type,label:`${x.stat_key||'Récord'} · ${x.record_value}`,date:'VIGENTE'}))
  ];
- const honorQueryError=honorAwardsRes.error||honorRecordsRes.error;
- const honorsHtml=honors.length?`<div class="data-list">${honors.map(h=>`<article class="data-row"><div><strong>${honorIcons[h.kind]||'🏅'} ${esc(h.kind)}</strong><small>${esc(h.label)}</small></div><small>${esc(h.date||'')}</small></article>`).join('')}</div>`:'<p class="empty-state">Aún no hay reconocimientos HONORS registrados para este jugador.</p>';
- const honorsDiagnostic=honorQueryError?`<p class="empty-state" style="border-left:3px solid #e8c547;padding:12px">No se pudieron consultar todas las tablas HONORS: ${esc(honorAwardsRes.error?.message||honorRecordsRes.error?.message||'Error de permisos o estructura')}. Revisa la consola del navegador.</p>`:'';
+ const honorsHtml=honors.length?`<div class="data-list">${honors.map(h=>`<article class="data-row"><div><strong>${honorIcons[h.kind]||'🏅'} ${esc(h.kind)}</strong><small>${esc(h.label)}</small></div><small>${esc(h.date||'')}</small></article>`).join('')}</div>`:'<p class="empty-state">Sin campeonatos ni liderazgos registrados.</p>';
  teamView={teamId:originTeam?.id||null,view:'player',playerId};
- el.innerHTML=`<div class="data-list"><button type="button" class="back-inline" data-roster-back>← Volver a equipos</button><article class="data-row" style="display:flex;align-items:center;gap:18px">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="Fotografía de ${esc(p.full_name)}" style="width:112px;height:112px;object-fit:cover;border-radius:50%">`:`<div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:#20242b">PFL</div>`}<div><h2>${esc(p.full_name)}</h2><strong>#${esc(p.jersey_number??'—')}</strong><span class="player-status" style="display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;background:${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'#8f2525':'#12633c'}">${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'BAJA':'ACTIVO'}</span></div></article><h3>ESTADÍSTICAS ACUMULADAS · TODA SU TRAYECTORIA</h3><div class="data-list"><article class="data-row"><strong>PARTIDOS DISPUTADOS</strong><b>${career.games}</b></article><article class="data-row"><strong>PASES DE TOUCHDOWN</strong><b>${career.pass}</b></article><article class="data-row"><strong>TOUCHDOWNS POR RECEPCIÓN</strong><b>${career.recv}</b></article><article class="data-row"><strong>TOUCHDOWNS TERRESTRES</strong><b>${career.rush}</b></article><article class="data-row"><strong>TOUCHDOWNS TOTALES</strong><b>${career.td}</b></article><article class="data-row"><strong>INTERCEPCIONES</strong><b>${career.ints}</b></article><article class="data-row"><strong>CAPTURAS</strong><b>${career.sacks}</b></article><article class="data-row"><strong>EXPULSIONES</strong><b style="color:#e8c547">${career.ejections}</b></article><article class="data-row"><strong>PLAYMAKER</strong><b>${awards.length}</b></article></div><h3>INSCRIPCIONES Y TRAYECTORIA</h3>${membershipHtml}<h3>ESTADÍSTICAS POR TORNEO, EQUIPO Y JORNADA</h3>${statsHtml}<h3>PLAYMAKER</h3>${awardsHtml}<h3>HONORS</h3>${honorsHtml}${honorsDiagnostic}</div>`;
+ el.innerHTML=`<div class="data-list"><button type="button" class="back-inline" data-roster-back>← Volver a equipos</button><article class="data-row" style="display:flex;align-items:center;gap:18px">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="Fotografía de ${esc(p.full_name)}" style="width:112px;height:112px;object-fit:cover;border-radius:50%">`:`<div style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:#20242b">PFL</div>`}<div><h2>${esc(p.full_name)}</h2><strong>#${esc(p.jersey_number??'—')}</strong><span class="player-status" style="display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;background:${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'#8f2525':'#12633c'}">${String(p.player_status||'ACTIVO').toUpperCase()==='BAJA'?'BAJA':'ACTIVO'}</span></div></article><h3>ESTADÍSTICAS ACUMULADAS · TODA SU TRAYECTORIA</h3><div class="data-list"><article class="data-row"><strong>PARTIDOS DISPUTADOS</strong><b>${career.games}</b></article><article class="data-row"><strong>PASES DE TOUCHDOWN</strong><b>${career.pass}</b></article><article class="data-row"><strong>TOUCHDOWNS POR RECEPCIÓN</strong><b>${career.recv}</b></article><article class="data-row"><strong>TOUCHDOWNS TERRESTRES</strong><b>${career.rush}</b></article><article class="data-row"><strong>TOUCHDOWNS TOTALES</strong><b>${career.td}</b></article><article class="data-row"><strong>INTERCEPCIONES</strong><b>${career.ints}</b></article><article class="data-row"><strong>CAPTURAS</strong><b>${career.sacks}</b></article><article class="data-row"><strong>EXPULSIONES</strong><b style="color:#e8c547">${career.ejections}</b></article><article class="data-row"><strong>PLAYMAKER</strong><b>${awards.length}</b></article></div><h3>INSCRIPCIONES Y TRAYECTORIA</h3>${membershipHtml}<h3>ESTADÍSTICAS POR TORNEO, EQUIPO Y JORNADA</h3>${statsHtml}<h3>PLAYMAKER</h3>${awardsHtml}<h3>HONORS</h3>${honorsHtml}</div>`;
 }
 document.getElementById('detailContent').addEventListener('click',e=>{
  const teamButton=e.target.closest('[data-team]');
