@@ -57,7 +57,7 @@ document.addEventListener('submit',event=>{
 },true);
 
 
-let pane='competition',playerFilters={tournament:'',category:'',team:'',search:''},cache={tournaments:[],teams:[],team_identities:[],players:[],matches:[],player_team_memberships:[],match_round_counters:[],seasons:[],season_editions:[]};
+let pane='tournaments',playerFilters={tournament:'',category:'',team:'',search:''},cache={tournaments:[],teams:[],team_identities:[],players:[],matches:[],player_team_memberships:[],match_round_counters:[],seasons:[],season_editions:[]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const POWER_CATEGORIES=['Femenil','Varonil','Mixto','35+','40+'];
 if(!sb){status.textContent='Primero configura supabase-config.js con la URL y la clave pública del proyecto.';document.querySelector('#loginForm button').disabled=true;}
@@ -123,7 +123,8 @@ function printTeamRoster(teamId){
 function renderPane(){
  const el=document.getElementById('adminContent');
  document.querySelectorAll('[data-pane]').forEach(b=>b.classList.toggle('active',b.dataset.pane===pane));
- if(pane==='competition'){
+ if(pane==='competition'){pane='tournaments';return renderPane();}
+ if(pane==='__legacy_competition__'){
   const editions=[...(cache.season_editions||[])].sort((a,b)=>Number(b.season_year)-Number(a.season_year)||Number(b.edition_number)-Number(a.edition_number));
   const openEditions=editions.filter(x=>x.status!=='CERRADA'&&String(x.edition_name||'').trim());
   const editionLabel=x=>`${String(x.edition_name||'').trim().toUpperCase()} — ${x.season_year} · ${x.edition_number}.ª EDICIÓN`;
@@ -331,26 +332,34 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   // Never disguise a missing name as a valid edition or show its workflow status here.
   const availableEditions=allOpenEditions.filter(x=>String(x.edition_name||'').trim());
   const unnamedEditions=allOpenEditions.filter(x=>!String(x.edition_name||'').trim());
-  const editionLabel=x=>`${x.edition_name.toUpperCase()} — ${x.season_year} · ${x.edition_number}.ª EDICIÓN`;
+  const editionLabel=x=>`${String(x.edition_name||'EDICIÓN SIN NOMBRE').trim().toUpperCase()} — ${x.season_year} · ${x.edition_number}.ª EDICIÓN`;
   const tournamentNames=['MONDAY NIGHT','RESPECT THURSDAY','THUNDER THURSDAY','SATURDAY SHOWTIME'];
   const tournamentSlogans=['THE GAME BEGINS HERE','EARN THE RESPECT','UNLEASH THE THUNDER','OWN THE SPOTLIGHT'];
   const powerCategories=['FEMENIL','VARONIL','MIXTO','35+','40+'];
   const noEditions=!availableEditions.length;
-  el.innerHTML=`<p class="admin-note"><strong>Aquí se crean los torneos que se disputan dentro de una edición.</strong> Captura el nombre y el lema propios del torneo, y selecciona la edición temática (GENESIS, GLORY, etc.) en la que se jugará. Si todavía no existe esa edición, créala primero en <strong>Gestión de ediciones</strong>. Las categorías se eligen al inscribir equipos: FEMENIL, VARONIL, MIXTO, 35+ y 40+.</p>
-   <form id="f" class="admin-form">
+  const editionNamesInline=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
+  const editionCards=allOpenEditions.map(x=>{const linked=cache.tournaments.filter(t=>String(t.season_edition_id)===String(x.id));const state=x.status||'BORRADOR';return `<article class="data-row" style="display:block;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>${esc(editionLabel(x))}</strong><span style="font-weight:800;color:${state==='ACTIVA'?'#83e0a7':'#b9c2d0'}">${esc(state==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN')}</span></div><small>${linked.length} torneo(s) vinculados</small>${state!=='ACTIVA'?`<div style="margin-top:8px"><button type="button" class="action-button" data-activate-edition="${x.id}">Activar edición</button></div>`:''}</article>`}).join('');
+  el.innerHTML=`<p class="admin-note"><strong>ADMINISTRACIÓN UNIFICADA.</strong> En esta pantalla puedes crear ediciones y registrar los torneos que pertenecen a ellas. La app pública muestra torneos activos vinculados a ediciones ACTIVAS o CERRADAS.</p>
+   <section class="data-row" style="display:block;margin:14px 0"><h3>1. CREAR EDICIÓN</h3><form id="createEditionInline" class="admin-form"><label>Año<input name="season_year" type="number" min="2000" max="2200" placeholder="Ej. 2027" required></label><label>Nombre temático<input name="edition_name" type="text" list="powerEditionNamesInline" placeholder="Ej. GENESIS" required></label><datalist id="powerEditionNamesInline">${editionNamesInline.map(n=>`<option value="${n}">`).join('')}</datalist><label>Fecha de inicio<input name="start_date" type="date"></label><label>Fecha de cierre (opcional)<input name="end_date" type="date"></label><button class="action-button full" type="submit">CREAR EDICIÓN</button><p id="editionInlineStatus" class="admin-note"></p></form></section>
+   <section class="data-row" style="display:block;margin:14px 0"><h3>EDICIONES DISPONIBLES</h3>${editionCards||'<p class="admin-note">No hay ediciones abiertas. Crea una arriba.</p>'}</section>
+   <section class="data-row" style="display:block;margin:14px 0"><h3>2. REGISTRAR TORNEO</h3>   <form id="f" class="admin-form">
     <label>Nombre del torneo<input name="name" type="text" list="powerTournamentNames" placeholder="Ej. MONDAY NIGHT" required></label>
     <datalist id="powerTournamentNames">${tournamentNames.map(name=>`<option value="${name}">`).join('')}</datalist>
     <label>Lema<input name="slogan" type="text" list="powerTournamentSlogans" placeholder="Ej. THE GAME BEGINS HERE"></label>
     <datalist id="powerTournamentSlogans">${tournamentSlogans.map(name=>`<option value="${name}">`).join('')}</datalist>
     <label>Edición (GENESIS, GLORY, etc.)<select name="season_edition_id" required ${noEditions?'disabled':''}>
-     <option value="">${noEditions?'Asigna primero un nombre temático en Temporadas y ediciones':'Selecciona la edición'}</option>
+     <option value="">${noEditions?'Crea primero una edición arriba':'Selecciona la edición'}</option>
      ${availableEditions.map(x=>`<option value="${x.id}">${esc(editionLabel(x))}</option>`).join('')}
     </select></label>
     <div class="admin-note" style="margin:0"><strong>Categorías disponibles:</strong> FEMENIL · VARONIL · MIXTO · 35+ · 40+. Se asignan al inscribir cada equipo; no se crea un torneo separado por categoría.</div>
     <button class="action-button full" ${noEditions?'disabled':''}>Crear torneo</button>
-   </form>
-   ${noEditions?'<p class="admin-note" style="margin-top:12px">No se encontraron ediciones abiertas en Supabase. Entra a Gestión de ediciones, crea una edición con su nombre temático y vuelve aquí. No se creará ninguna edición automáticamente para evitar duplicados.</p>':''}
+   </form></section>
+   ${noEditions?'<p class="admin-note" style="margin-top:12px">No se encontraron ediciones abiertas en Supabase. Crea una edición en el formulario superior y vuelve a seleccionar. No se creará ninguna edición automáticamente para evitar duplicados.</p>':''}
    <div class="admin-list"><h3>TORNEOS REGISTRADOS POR EDICIÓN</h3>${cache.tournaments.length?cache.tournaments.map(x=>{const edition=(cache.season_editions||[]).find(e=>String(e.id)===String(x.season_edition_id));return `<div class="data-row"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>${esc(x.name)}</strong>${x.slogan?`<small style="display:block;color:#b9c2d0">${esc(x.slogan)}</small>`:''}<small style="display:block;margin-top:5px">${edition?esc(editionLabel(edition)):'Edición no vinculada'} · ${esc(x.season||'')}</small><small style="display:block;margin-top:4px;color:#d8b85b">FEMENIL · VARONIL · MIXTO · 35+ · 40+</small></div></div></div>`}).join(''):'<p class="admin-note">Todavía no hay torneos registrados.</p>'}</div>`;
+  const editionForm=el.querySelector('#createEditionInline');
+  editionForm?.addEventListener('submit',async event=>{event.preventDefault();const f=editionForm,b=f.querySelector('button[type=submit]'),msg=f.querySelector('#editionInlineStatus');const year=Number(f.elements.season_year.value),name=String(f.elements.edition_name.value||'').trim().toUpperCase(),start=f.elements.start_date.value||null,end=f.elements.end_date.value||null;if(!Number.isInteger(year)||year<2000||year>2200){msg.textContent='Captura un año válido.';return;}if(!name){msg.textContent='Escribe el nombre de la edición.';return;}if(start&&end&&end<start){msg.textContent='La fecha de cierre no puede ser anterior al inicio.';return;}if(cache.season_editions.some(x=>Number(x.season_year)===year&&String(x.edition_name||'').trim().toUpperCase()===name)){msg.textContent='Esa edición ya existe en ese año. Selecciónala en el formulario de torneo.';return;}b.disabled=true;b.textContent='Creando…';try{if(!cache.seasons.some(x=>Number(x.season_year)===year)){const base=await sb.from('seasons').insert({season_year:year,status:'BORRADOR',start_date:start}).select('*').single();if(base.error)throw base.error;}const number=Math.max(0,...cache.season_editions.filter(x=>Number(x.season_year)===year).map(x=>Number(x.edition_number)||0))+1;const created=await sb.from('season_editions').insert({season_year:year,edition_number:number,edition_name:name,start_date:start,end_date:end,status:'BORRADOR'}).select('id').single();if(created.error)throw created.error;msg.textContent=`Edición ${name} ${year} creada correctamente.`;powerNotice(msg.textContent);await fetchLists();}catch(err){msg.textContent=`No se pudo crear la edición: ${err.message||err}`;powerNotice(msg.textContent,'error');}finally{b.disabled=false;b.textContent='CREAR EDICIÓN';}});
+  el.querySelectorAll('[data-activate-edition]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.activateEdition,edition=cache.season_editions.find(x=>String(x.id)===String(id));if(!edition)return;if(cache.season_editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){const m='Ya existe otra edición ACTIVA. Cierra la edición actual antes de activar esta.';status.textContent=m;powerNotice(m,'error');return;}if(!confirm(`¿Activar ${edition.edition_name} ${edition.season_year}?`))return;button.disabled=true;const result=await sb.from('season_editions').update({status:'ACTIVA',closed_at:null}).eq('id',id).select('id,status').single();if(result.error||result.data?.status!=='ACTIVA'){const m=`No se pudo activar la edición: ${result.error?.message||'Supabase no confirmó el cambio.'}`;status.textContent=m;powerNotice(m,'error');button.disabled=false;return;}status.textContent=`Edición ${edition.edition_name} activada correctamente.`;powerNotice(status.textContent);await fetchLists();}));
+
  }
  if(pane==='teams'){
   const identityCards=cache.team_identities.map(identity=>{
