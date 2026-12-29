@@ -4,12 +4,12 @@ const seedTournaments=[{id:'monday',name:'MONDAY NIGHT',slogan:'THE GAME BEGINS 
 let tournaments=[],teams=[],games=[],stats=[],playmakers=[],selected='',activeTab='calendar',requestedTab=null,teamView=null,standingsSort={key:'official',dir:'asc'},leadersSort={key:'td',dir:-1};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=id=>tournaments.find(t=>t.id===id)?.name||'Torneo';
-const editionLabel=t=>t?.edition?`${t.edition.edition_name?`${t.edition.edition_name} · `:''}${t.edition.season_year} · ${t.edition.edition_number}.ª EDICIÓN`:String(t?.season||'');
+const editionLabel=t=>t?.edition?`${t.edition.edition_name?`${t.edition.edition_name} · `:''}${t.edition.season_year}`:String(t?.season||'');
 async function refresh(){
  if(!client){tournaments=seedTournaments;teams=[];games=[];stats=[];playmakers=[];document.getElementById('connectionStatus').hidden=false;document.getElementById('connectionStatus').textContent='Modo de demostración: falta configurar la conexión con Supabase. No se muestran datos oficiales.';render();return;}
  // La versión pública solo muestra temporadas ACTIVAS o CERRADAS.
  // Las temporadas BORRADOR permanecen disponibles únicamente en administración.
- const editionsResult=await client.from('season_editions').select('id,season_year,edition_number,edition_name,status').in('status',['ACTIVA','CERRADA']);
+ const editionsResult=await client.from('season_editions').select('id,season_year,edition_name,status,tournament_identity_id').in('status',['ACTIVA','CERRADA']);
  if(editionsResult.error){console.error(editionsResult.error);document.getElementById('connectionStatus').hidden=false;document.getElementById('connectionStatus').textContent='No se pudo cargar la información. Si aún no se aplicó la migración de ediciones, ejecútala desde el ZIP de actualización.';return;}
  const visibleEditionIds=(editionsResult.data||[]).map(s=>s.id);
  if(!visibleEditionIds.length){tournaments=[];teams=[];games=[];stats=[];playmakers=[];document.getElementById('connectionStatus').hidden=true;render();return;}
@@ -25,7 +25,7 @@ async function refresh(){
  document.getElementById('connectionStatus').hidden=true;render();
 }
 function tournamentLogo(t){const key=`${t?.id||''} ${t?.name||''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(key.includes('monday')||key.includes('lunes'))return 'assets/tournaments/monday-night.png';if(key.includes('respect')||key.includes('jueves'))return 'assets/tournaments/respect-thursday.png';if(key.includes('thunder'))return 'assets/tournaments/thunder-thursday.png';if(key.includes('showtime')||key.includes('saturday')||key.includes('sabado'))return 'assets/tournaments/saturday-showtime.png';return '';}
-function render(){document.getElementById('tournamentGrid').innerHTML=tournaments.map((t,i)=>{const logo=tournamentLogo(t);return `<button class="tournament-card" data-open="${esc(t.id)}">${logo?`<img class="tournament-card-logo" src="${logo}" alt="Logo ${esc(t.name)}" loading="lazy">`:''}<span class="number">PFL · ${esc(t.edition?.edition_name?`${t.edition.edition_name} · `:'')}${esc(t.edition?.season_year||t.season||'')} · ${esc(t.edition?.edition_number||1)}.ª EDICIÓN</span><strong>${esc(t.name)}</strong><small>${esc(t.slogan||'POWER FLAG LEAGUE')}</small></button>`}).join('')||'<div class="empty-state">No hay torneos publicados.</div>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTournament(b.dataset.open));if(selected&&tournaments.some(t=>t.id===selected))showDetail(activeTab);}
+function render(){document.getElementById('tournamentGrid').innerHTML=tournaments.map((t,i)=>{const logo=tournamentLogo(t);return `<button class="tournament-card" data-open="${esc(t.id)}">${logo?`<img class="tournament-card-logo" src="${logo}" alt="Logo ${esc(t.name)}" loading="lazy">`:''}<span class="number">PFL · ${esc(t.edition?.edition_name?`${t.edition.edition_name} · `:'')}${esc(t.edition?.season_year||t.season||'')}</span><strong>${esc(t.name)}</strong><small>${esc(t.slogan||'POWER FLAG LEAGUE')}</small></button>`}).join('')||'<div class="empty-state">No hay torneos publicados.</div>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTournament(b.dataset.open));if(selected&&tournaments.some(t=>t.id===selected))showDetail(activeTab);}
 function openTournament(id){selected=id;teamView=null;if(requestedTab){activeTab=requestedTab;requestedTab=null;}document.getElementById('connectionStatus').hidden=true;document.querySelectorAll('[data-open]').forEach(b=>b.classList.remove('module-choice-target'));document.getElementById('detalle').hidden=false;document.getElementById('detailTitle').textContent=name(id);document.getElementById('detailSlogan').textContent=tournaments.find(t=>t.id===id)?.slogan||'';const detailLogo=document.getElementById('detailTournamentLogo');const logo=tournamentLogo(tournaments.find(t=>t.id===id));if(detailLogo){detailLogo.src=logo||'pfl-logo-original.png';detailLogo.alt=logo?`Logo ${name(id)}`:'Logo POWER FLAG LEAGUE';}document.getElementById('detalle').scrollIntoView({behavior:'smooth'});showDetail(activeTab)}
 function showDetail(tab){activeTab=tab;teamView=null;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const el=document.getElementById('detailContent');
  if(tab==='calendar'){
@@ -118,7 +118,7 @@ async function openPlayer(playerId,membershipId){
   client.from('playmaker_awards').select('id,match_id,team_id,official_name,awarded_at,matches(tournament_id,category,round_number,game_date),teams(name)').eq('player_id',playerId),
   client.from('player_championships').select('id,tournament_id,team_id,category,awarded_date,notes,teams(name)').eq('player_id',playerId),
   client.from('player_stat_leaderships').select('id,tournament_id,team_id,category,stat_key,stat_label,stat_value,scope,awarded_date,teams(name)').eq('player_id',playerId),
-  client.from('tournaments').select('id,name,season,edition:season_editions(season_year,edition_number,edition_name)')
+  client.from('tournaments').select('id,name,season,edition:season_editions(season_year,edition_name)')
  ]);
  const failed=[playerRes,membershipRes,statsRes,awardRes,championshipRes,leadershipRes,tournamentRes].find(r=>r.error);
  if(failed){console.error('Error al cargar biografía:',failed.error);el.innerHTML='<div class="empty-state">No se pudo cargar la biografía completa. Intenta nuevamente.</div>';return;}

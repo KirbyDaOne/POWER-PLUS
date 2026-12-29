@@ -57,7 +57,7 @@ document.addEventListener('submit',event=>{
 },true);
 
 
-let pane='tournaments',playerFilters={tournament:'',category:'',team:'',search:''},cache={tournaments:[],teams:[],team_identities:[],players:[],matches:[],player_team_memberships:[],match_round_counters:[],seasons:[],season_editions:[]};
+let pane='tournaments',playerFilters={tournament:'',category:'',team:'',search:''},cache={tournaments:[],teams:[],team_identities:[],players:[],matches:[],player_team_memberships:[],match_round_counters:[],seasons:[],season_editions:[],tournament_identities:[]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const POWER_CATEGORIES=['Femenil','Varonil','Mixto','35+','40+'];
 function powerTournamentLogo(tournament){
@@ -74,7 +74,7 @@ document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const
 document.getElementById('logout').onclick=async()=>{await sb.auth.signOut();document.getElementById('adminArea').hidden=true;document.getElementById('loginForm').hidden=false;status.textContent='Sesión cerrada.'};
 document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{pane=b.dataset.pane;renderPane()});
 async function loadAdmin(){const {data:{user}}=await sb.auth.getUser();if(!user){status.textContent='Sesión no válida.';return;}const {data:allowed,error}=await sb.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!allowed){await sb.auth.signOut();status.textContent='Esta cuenta no tiene permisos de administración.';return;}status.textContent='Sesión administrativa iniciada.';document.getElementById('loginForm').hidden=true;document.getElementById('adminArea').hidden=false;await fetchLists();}
-async function fetchLists(){for(const t of ['tournaments','team_identities','teams','players','matches','player_team_memberships','match_round_counters','player_match_attendance','playmaker_awards','player_match_stats','seasons','season_editions']){const query=sb.from(t).select('*');const ordered=query.order(t==='tournaments'?'name':t==='teams'?'name':t==='players'?'full_name':t==='matches'?'game_date':t==='match_round_counters'?'updated_at':t==='seasons'?'season_year':t==='season_editions'?'season_year':'created_at');const {data,error}=await ordered;if(error){status.textContent='Error leyendo '+t+': '+error.message;return;}cache[t]=data||[];}renderPane();}
+async function fetchLists(){for(const t of ['tournaments','team_identities','teams','players','matches','player_team_memberships','match_round_counters','player_match_attendance','playmaker_awards','player_match_stats','seasons','season_editions','tournament_identities']){const query=sb.from(t).select('*');const ordered=query.order(t==='tournaments'?'name':t==='teams'?'name':t==='players'?'full_name':t==='matches'?'game_date':t==='match_round_counters'?'updated_at':t==='seasons'?'season_year':t==='season_editions'?'season_year':'created_at');const {data,error}=await ordered;if(error){status.textContent='Error leyendo '+t+': '+error.message;return;}cache[t]=data||[];}renderPane();}
 function select(name,rows){return `<label>${name}<select name="${name}" required>${rows.map(x=>`<option value="${x.id}">${esc(x.name||x.full_name)}</option>`).join('')}</select></label>`}
 function formField(label,name,type='text',required=true){return `<label>${label}<input name="${name}" type="${type}" ${required?'required':''}></label>`}
 async function uploadPlayerPhoto(file,playerId){
@@ -132,11 +132,13 @@ function printTeamRoster(teamId){
 function renderPane(){
  const el=document.getElementById('adminContent');
  document.querySelectorAll('[data-pane]').forEach(b=>b.classList.toggle('active',b.dataset.pane===pane));
- if(pane==='competition'){pane='tournaments';return renderPane();}
+ if(pane==='competition'){pane='__legacy_competition__';return renderPane();}
+ if(pane==='tournaments'){pane='__legacy_competition__';return renderPane();}
+ if(pane==='seasons'){pane='__legacy_competition__';return renderPane();}
  if(pane==='__legacy_competition__'){
   const editions=[...(cache.season_editions||[])].sort((a,b)=>Number(b.season_year)-Number(a.season_year)||Number(b.edition_number)-Number(a.edition_number));
   const openEditions=editions.filter(x=>x.status!=='CERRADA'&&String(x.edition_name||'').trim());
-  const editionLabel=x=>`${String(x.edition_name||'').trim().toUpperCase()} — ${x.season_year} · ${x.edition_number}.ª EDICIÓN`;
+  const editionLabel=x=>`${String(x.edition_name||'').trim().toUpperCase()} — ${x.season_year}`;
   const stateLabel=x=>x==='ACTIVA'?'ACTIVA':x==='CERRADA'?'CERRADA':'EN PREPARACIÓN';
   const stateColor=x=>x==='ACTIVA'?'#83e0a7':x==='CERRADA'?'#e8c547':'#b9c2d0';
   const editionNames=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
@@ -178,22 +180,27 @@ function renderPane(){
     if(!Number.isInteger(year)||year<2000||year>2200){showError('Captura un año válido entre 2000 y 2200.');return;}
     if(!editionName||!tournamentName){showError('Completa el nombre de la edición y del torneo.');return;}
     if(start&&end&&end<start){showError('La fecha de cierre no puede ser anterior al inicio.');return;}
-    let edition=editions.find(x=>Number(x.season_year)===year&&String(x.edition_name||'').trim().toUpperCase()===editionName);
+    const normName=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
+    let tournamentIdentity=(cache.tournament_identities||[]).find(x=>normName(x.name)===normName(tournamentName));
+    if(!tournamentIdentity){
+     const createdIdentity=await sb.from('tournament_identities').insert({name:tournamentName,slogan:slogan||null}).select('*').single();
+     if(createdIdentity.error)throw new Error(`No se pudo registrar la identidad del torneo: ${createdIdentity.error.message}`);
+     tournamentIdentity=createdIdentity.data;cache.tournament_identities.push(tournamentIdentity);
+    }else if(slogan&&tournamentIdentity.slogan!==slogan){
+     const updatedIdentity=await sb.from('tournament_identities').update({slogan}).eq('id',tournamentIdentity.id).select('*').single();
+     if(updatedIdentity.error)throw new Error(`No se pudo actualizar el lema: ${updatedIdentity.error.message}`);
+     tournamentIdentity=updatedIdentity.data;
+    }
+    let edition=editions.find(x=>String(x.tournament_identity_id)===String(tournamentIdentity.id)&&Number(x.season_year)===year&&normName(x.edition_name)===editionName);
     if(edition&&edition.status==='CERRADA'){showError('Esta edición está CERRADA y protegida. No se puede agregar un torneo.');return;}
     const existing=cache.tournaments.find(t=>String(t.season_edition_id)===String(edition?.id)&&String(t.name||'').trim().toLowerCase()===tournamentName.toLowerCase());
     if(existing){showError(`El torneo ${tournamentName} ya está registrado en ${editionName}. No se creó un duplicado.`);return;}
-    if(activate&&editions.some(x=>x.status==='ACTIVA'&&(!edition||String(x.id)!==String(edition.id)))){showError('Ya existe otra edición ACTIVA. Primero debes cerrarla antes de activar esta.');return;}
+    if(activate&&editions.some(x=>String(x.tournament_identity_id)===String(tournamentIdentity.id)&&x.status==='ACTIVA'&&(!edition||String(x.id)!==String(edition.id)))){showError('Ya existe otra edición ACTIVA. Primero debes cerrarla antes de activar esta.');return;}
     button.disabled=true;button.textContent='GUARDANDO…';formStatus.textContent='Paso 1 de 3: verificando temporada…';
-    let parent=cache.seasons.find(x=>Number(x.season_year)===year);
-    if(!parent){
-     const result=await sb.from('seasons').insert({season_year:year,status:'BORRADOR',start_date:start}).select('*').single();
-     if(result.error)throw new Error(`No se pudo crear la temporada (${result.error.code||'sin código'}): ${result.error.message}`);
-     parent=result.data;
-    }
     formStatus.textContent='Paso 2 de 3: verificando edición…';
     if(!edition){
      const nextNumber=Math.max(0,...editions.filter(x=>Number(x.season_year)===year).map(x=>Number(x.edition_number)||0))+1;
-     const result=await sb.from('season_editions').insert({season_year:year,edition_number:nextNumber,edition_name:editionName,start_date:start,end_date:end,status:'BORRADOR'}).select('*').single();
+     const result=await sb.from('season_editions').insert({season_year:year,edition_number:nextNumber,edition_name:editionName,start_date:start,end_date:end,status:'BORRADOR',tournament_identity_id:tournamentIdentity.id}).select('*').single();
      if(result.error)throw new Error(`La temporada existe, pero no se pudo crear la edición (${result.error.code||'sin código'}): ${result.error.message}`);
      edition=result.data;
     }
@@ -260,7 +267,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   el.querySelectorAll('[data-edition-status]').forEach(button=>button.addEventListener('click',async()=>{
    const id=button.dataset.editionStatus,next=button.dataset.nextStatus,edition=editions.find(x=>String(x.id)===String(id));
    if(!edition||edition.status==='CERRADA')return;
-   if(next==='ACTIVA'&&editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){const message='Ya existe otra edición activa. Cierra esa edición antes de activar esta.';status.textContent=message;powerNotice(message,'error');return;}
+   if(next==='ACTIVA'&&editions.some(x=>String(x.tournament_identity_id)===String(edition.tournament_identity_id)&&x.status==='ACTIVA'&&String(x.id)!==String(id))){const message='Este torneo ya tiene otra edición ACTIVA. Pásala a BORRADOR o CERRADA antes de activar esta.';status.textContent=message;powerNotice(message,'error');return;}
    if(!confirm(`${next==='CERRADA'?'¿Cerrar':'¿Activar'} ${editionLabel(edition)}? Los datos históricos se conservarán.`))return;
    button.disabled=true;const originalText=button.textContent;button.textContent=next==='ACTIVA'?'Activando…':'Cerrando…';status.textContent=next==='ACTIVA'?'Activando edición…':'Cerrando edición…';
    try{
@@ -281,7 +288,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   const editions=[...(cache.season_editions||[])].sort((a,b)=>Number(b.season_year)-Number(a.season_year)||Number(b.edition_number)-Number(a.edition_number));
   const years=[...new Set([...cache.seasons.map(x=>Number(x.season_year)),...editions.map(x=>Number(x.season_year))])].sort((a,b)=>b-a);
   const editionNames=['GENESIS','ASCENSION','DOMINION','LEGACY','UNBREAKABLE','GLORY'];
-  const editionLabel=x=>`${x.edition_name?x.edition_name+' · ':''}${x.season_year} · ${x.edition_number}.ª EDICIÓN`;
+  const editionLabel=x=>`${x.edition_name?x.edition_name+' · ':''}${x.season_year}`;
   const yearGroups=years.map(year=>{
    const yearEditions=editions.filter(x=>Number(x.season_year)===year);
    if(!yearEditions.length)return '';
@@ -325,7 +332,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   el.querySelectorAll('[data-edition-status]').forEach(button=>button.addEventListener('click',async()=>{
    const id=button.dataset.editionStatus,next=button.dataset.nextStatus,edition=editions.find(x=>String(x.id)===String(id));if(!edition)return;
    if(edition.status==='CERRADA'){status.textContent='Esta edición está CERRADA y protegida. No se puede reabrir ni modificar.';return;}
-   if(next==='ACTIVA'&&editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){status.textContent='Primero pasa la edición activa actual a BORRADOR o CERRADA.';return;}
+   if(next==='ACTIVA'&&editions.some(x=>String(x.tournament_identity_id)===String(edition.tournament_identity_id)&&x.status==='ACTIVA'&&String(x.id)!==String(id))){status.textContent='Primero pasa la edición activa actual a BORRADOR o CERRADA.';return;}
    const title=editionLabel(edition);if(!confirm(`${next==='CERRADA'?'¿Cerrar':next==='ACTIVA'?'¿Activar':'¿Pasar a borrador'} ${title}? Los datos históricos no se eliminarán.`))return;
    button.disabled=true;status.textContent='Actualizando edición…';const payload={status:next,closed_at:next==='CERRADA'?new Date().toISOString():null};
    const {error}=await sb.from('season_editions').update(payload).eq('id',id);if(error){button.disabled=false;status.textContent='No se pudo actualizar la edición: '+error.message;return;}
@@ -342,7 +349,7 @@ La edición está ${edition.status==='ACTIVA'?'ACTIVA':'EN PREPARACIÓN'}; confi
   // Never disguise a missing name as a valid edition or show its workflow status here.
   const availableEditions=allOpenEditions.filter(x=>String(x.edition_name||'').trim());
   const unnamedEditions=allOpenEditions.filter(x=>!String(x.edition_name||'').trim());
-  const editionLabel=x=>`${String(x.edition_name||'EDICIÓN SIN NOMBRE').trim().toUpperCase()} — ${x.season_year} · ${x.edition_number}.ª EDICIÓN`;
+  const editionLabel=x=>`${String(x.edition_name||'EDICIÓN SIN NOMBRE').trim().toUpperCase()} — ${x.season_year}`;
   const tournamentNames=['MONDAY NIGHT','RESPECT THURSDAY','THUNDER THURSDAY','SATURDAY SHOWTIME'];
   const tournamentSlogans=['THE GAME BEGINS HERE','EARN THE RESPECT','UNLEASH THE THUNDER','OWN THE SPOTLIGHT'];
   const powerCategories=['FEMENIL','VARONIL','MIXTO','35+','40+'];
@@ -405,7 +412,7 @@ Esta acción es para ediciones de prueba sin actividad histórica.`)){
     status.textContent=message;powerNotice(message,'error');button.disabled=false;button.textContent='Eliminar edición';
    }
   }));
-  el.querySelectorAll('[data-activate-edition]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.activateEdition,edition=cache.season_editions.find(x=>String(x.id)===String(id));if(!edition)return;if(cache.season_editions.some(x=>x.status==='ACTIVA'&&String(x.id)!==String(id))){const m='Ya existe otra edición ACTIVA. Cierra la edición actual antes de activar esta.';status.textContent=m;powerNotice(m,'error');return;}if(!confirm(`¿Activar ${edition.edition_name} ${edition.season_year}?`))return;button.disabled=true;const result=await sb.from('season_editions').update({status:'ACTIVA',closed_at:null}).eq('id',id).select('id,status').single();if(result.error||result.data?.status!=='ACTIVA'){const m=`No se pudo activar la edición: ${result.error?.message||'Supabase no confirmó el cambio.'}`;status.textContent=m;powerNotice(m,'error');button.disabled=false;return;}status.textContent=`Edición ${edition.edition_name} activada correctamente.`;powerNotice(status.textContent);await fetchLists();}));
+  el.querySelectorAll('[data-activate-edition]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.activateEdition,edition=cache.season_editions.find(x=>String(x.id)===String(id));if(!edition)return;if(cache.season_editions.some(x=>String(x.tournament_identity_id)===String(edition.tournament_identity_id)&&x.status==='ACTIVA'&&String(x.id)!==String(id))){const m='Este torneo ya tiene otra edición ACTIVA. Cierra o pasa a BORRADOR esa edición antes de activar esta.';status.textContent=m;powerNotice(m,'error');return;}if(!confirm(`¿Activar ${edition.edition_name} ${edition.season_year}?`))return;button.disabled=true;const result=await sb.from('season_editions').update({status:'ACTIVA',closed_at:null}).eq('id',id).select('id,status').single();if(result.error||result.data?.status!=='ACTIVA'){const m=`No se pudo activar la edición: ${result.error?.message||'Supabase no confirmó el cambio.'}`;status.textContent=m;powerNotice(m,'error');button.disabled=false;return;}status.textContent=`Edición ${edition.edition_name} activada correctamente.`;powerNotice(status.textContent);await fetchLists();}));
   el.querySelectorAll('[data-delete-tournament-main]').forEach(button=>button.addEventListener('click',async()=>{
    const id=button.dataset.deleteTournamentMain;
    const tournament=cache.tournaments.find(x=>String(x.id)===String(id));
