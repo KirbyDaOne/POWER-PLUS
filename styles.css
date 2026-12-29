@@ -437,11 +437,11 @@ body:has(.admin-page-shell) { min-height:100vh; }
 .detail-brand .muted{margin:6px 0 0}
 @media(max-width:760px){.tournament-card-logo{height:90px}.detail-brand{gap:12px}.detail-tournament-logo{width:38%;height:105px}.detail-brand h2{font-size:23px}}
 
-/* POWER+ HONORS */
-#honors .info-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:stretch}
-#honors .honors-card{cursor:default;text-align:left;min-height:230px}
-#honors .honors-winners{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
-#honors .honors-winners li{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;display:grid;gap:4px}
-#honors .honors-winners li strong{color:#f1c75b;font-size:.92rem}
-#honors .honors-winners li small,.honors-empty{color:#aab3c0;font-size:.78rem}
-#honors .honors-empty{font-weight:800;letter-spacing:.06em}
+
+/* POWER+ HONORS — sección pública independiente */
+.honors-intro{color:var(--muted,#aab2bd);max-width:680px;margin:10px 0 0;line-height:1.6}
+.honors-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:24px}
+.honor-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 18px;border:1px solid #34383e;border-radius:12px;background:linear-gradient(145deg,#17191c,#0d0e10);box-shadow:0 8px 24px #0005}
+.honor-icon{font-size:30px;line-height:1.2}.honor-card h3{margin:2px 0 0;font-size:16px;letter-spacing:.06em;color:#e4c66a}.honor-card p{margin:0;color:#aeb4bd;font-size:13px;line-height:1.5;min-height:58px}.honor-card strong{margin-top:auto;padding-top:10px;border-top:1px solid #34383e;width:100%;font-size:10px;letter-spacing:.07em;color:#858b94;line-height:1.5}
+@media(max-width:1100px){.honors-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.honors-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.honor-card{padding:16px 13px}.honor-card p{min-height:74px;font-size:12px}.honor-card h3{font-size:13px}}

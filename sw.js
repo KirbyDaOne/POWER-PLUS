@@ -1,4 +1,4 @@
-const CACHE_NAME = 'power-plus-static-v7';
+const CACHE_NAME = 'power-plus-static-v8';
 const APP_SHELL = [
   './',
   './index.html',
