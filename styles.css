@@ -437,11 +437,16 @@ body:has(.admin-page-shell) { min-height:100vh; }
 .detail-brand .muted{margin:6px 0 0}
 @media(max-width:760px){.tournament-card-logo{height:90px}.detail-brand{gap:12px}.detail-tournament-logo{width:38%;height:105px}.detail-brand h2{font-size:23px}}
 
-
-/* POWER+ HONORS — sección pública independiente */
-.honors-intro{color:var(--muted,#aab2bd);max-width:680px;margin:10px 0 0;line-height:1.6}
-.honors-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:24px}
-.honor-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 18px;border:1px solid #34383e;border-radius:12px;background:linear-gradient(145deg,#17191c,#0d0e10);box-shadow:0 8px 24px #0005}
-.honor-icon{font-size:30px;line-height:1.2}.honor-card h3{margin:2px 0 0;font-size:16px;letter-spacing:.06em;color:#e4c66a}.honor-card p{margin:0;color:#aeb4bd;font-size:13px;line-height:1.5;min-height:58px}.honor-card strong{margin-top:auto;padding-top:10px;border-top:1px solid #34383e;width:100%;font-size:10px;letter-spacing:.07em;color:#858b94;line-height:1.5}
-@media(max-width:1100px){.honors-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){.honors-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.honor-card{padding:16px 13px}.honor-card p{min-height:74px;font-size:12px}.honor-card h3{font-size:13px}}
+/* POWER+ HONORS: tarjetas alimentadas por app.js */
+.honors-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.honors-card{min-width:0;min-height:190px;padding:20px;border:1px solid var(--line);border-radius:9px;background:linear-gradient(145deg,#1c1c1c,#101010);color:var(--text);display:flex;flex-direction:column;align-items:flex-start}
+.honors-card .info-icon{font-size:25px;color:var(--gold)}
+.honors-card h3{margin:12px 0 4px;font-size:16px}
+.honors-card p{margin:0 0 12px;color:var(--muted);font-size:12px}
+.honors-winners{list-style:none;margin:auto 0 0;padding:0;width:100%;display:grid;gap:8px}
+.honors-winners li{padding-top:8px;border-top:1px solid #343434;font-size:13px;overflow-wrap:anywhere}
+.honors-winners li strong{display:block}
+.honors-winners li small{display:block;color:var(--muted);margin-top:3px}
+.honors-winners .honors-empty{font-size:11px;color:var(--muted);letter-spacing:.5px}
+@media(max-width:900px){.honors-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.honors-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.honors-card{padding:14px;min-height:180px}}
