@@ -129,7 +129,12 @@
 .standings-table th{background:#1d1d1d;color:#d6b35a;font-size:11px}
 .standings-table th button{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:2px}
 .standings-table tbody tr:nth-child(even){background:#151515}.standings-table tbody tr:first-child{background:#282318}
-.standings-table .team-column{text-align:left;min-width:145px;font-weight:750}
+.standings-table .team-column{text-align:left;min-width:190px;font-weight:750}
+.standings-team-cell{display:flex;align-items:center;gap:10px;min-width:0}
+.standings-team-logo{width:36px;height:36px;flex:0 0 36px;object-fit:contain;border-radius:6px;background:rgba(255,255,255,.04)}
+.standings-team-logo-empty{display:grid;place-items:center;border:1px solid #51452b;color:#d6b35a;font-size:9px;font-weight:900;letter-spacing:.3px}
+.standings-team-cell>span:last-child{overflow-wrap:anywhere}
+@media(max-width:640px){.standings-team-logo{width:30px;height:30px;flex-basis:30px}.standings-team-cell{gap:7px}.standings-table .team-column{min-width:165px}}
 .standings-hint{color:var(--muted);font-size:12px;margin:9px 2px}
 
 /* Indica visualmente qué hacer después de elegir un módulo desde las tarjetas inferiores. */
