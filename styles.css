@@ -546,11 +546,16 @@ body{
 }
 .hero:after{
   content:"";
-  position:absolute;z-index:-1;right:1.2%;top:7%;bottom:7%;width:51%;
-  border:1px solid rgba(191,145,58,.32);
-  background:linear-gradient(135deg,rgba(18,19,19,.16),rgba(27,24,18,.52));
-  clip-path:polygon(17% 0,100% 0,83% 100%,0 100%);
-  box-shadow:0 0 80px rgba(172,119,34,.08);
+  position:absolute;z-index:-1;inset:0;
+  border:0;
+  background-image:
+    linear-gradient(90deg,rgba(8,8,8,.98) 0%,rgba(8,8,8,.84) 31%,rgba(8,8,8,.43) 63%,rgba(8,8,8,.30) 100%),
+    url("pfl-logo-watermark.png");
+  background-position:center, right 48% center;
+  background-size:cover, min(76vw, 1040px) auto;
+  background-repeat:no-repeat;
+  clip-path:none;
+  box-shadow:none;
 }
 .hero-copy{position:relative;z-index:1;max-width:790px}
 .hero .eyebrow{
@@ -814,4 +819,14 @@ footer{border-top-color:#3c3324;color:#888982}
 }
 @media(max-width:430px){
   .hero h1.power-hero-title{font-size:clamp(31.25px,9.84vw,48.44px) !important}
+}
+
+/* POWER+ portada: escudo integrado como marca de agua cinematográfica */
+.hero-art{display:none !important}
+@media(max-width:760px){
+  .hero:after{
+    background-image:linear-gradient(90deg,rgba(8,8,8,.91),rgba(8,8,8,.58)),url("pfl-logo-watermark.png");
+    background-position:center, right -115px center;
+    background-size:cover, min(112vw,560px) auto;
+  }
 }
