@@ -830,3 +830,33 @@ footer{border-top-color:#3c3324;color:#888982}
     background-size:cover, min(112vw,560px) auto;
   }
 }
+
+/* POWER+ — corrección compacta de portada móvil (solo estética) */
+@media (max-width: 760px) {
+  .hero {
+    min-height: 0 !important;
+    height: auto !important;
+    align-items: start !important;
+    align-content: start !important;
+    padding: 30px 22px 28px !important;
+    gap: 0 !important;
+  }
+  .hero-copy {
+    align-self: start !important;
+    margin: 0 !important;
+  }
+  .hero .eyebrow {
+    margin: 0 0 18px !important;
+  }
+  .hero-sub {
+    margin: 18px 0 20px !important;
+  }
+}
+
+@media (max-width: 430px) {
+  .hero {
+    min-height: 0 !important;
+    padding-top: 26px !important;
+    padding-bottom: 22px !important;
+  }
+}
