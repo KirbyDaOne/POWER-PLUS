@@ -1,4 +1,4 @@
-const CACHE_NAME = 'power-plus-static-v8';
+const CACHE_NAME = 'power-plus-static-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   './supabase-config.js',
   './manifest.webmanifest',
   './pfl-logo-original.png',
+  './power-plus-logo.png',
   './assets/tournaments/monday-night.png',
   './assets/tournaments/respect-thursday.png',
   './assets/tournaments/thunder-thursday.png',
