@@ -1,1 +1,44 @@
-<!doctype html><html lang="es"><head><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080808"><link rel="stylesheet" href="styles.css"><title>POWER+ · Panel privado</title></head><body><main class="section admin-page-shell" style="max-width:none;width:100%;margin:0;padding:24px clamp(18px,2vw,40px) 48px"><a class="brand" href="index.html"><img class="brand-logo" src="pfl-logo-original.png" alt="Logotipo original de POWER FLAG LEAGUE"><span class="brand-copy"><b>POWER<span>+</span></b><small>PANEL PRIVADO</small></span></a><section class="admin-panel" style="display:block;position:static;margin-top:2rem"><div class="admin-header"><div><p class="eyebrow">ACCESO RESTRINGIDO</p><h2>Administración POWER+</h2></div></div><p class="admin-note">Esta dirección no aparece en la aplicación pública. Solo una cuenta autorizada podrá entrar; los permisos también se validan en la base de datos.</p><form id="loginForm" class="admin-form"><label>Correo electrónico<input type="email" name="email" autocomplete="username" required></label><label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label><button class="action-button full">Iniciar sesión</button></form><p id="status" class="admin-note" aria-live="polite"></p><div id="adminArea" hidden><div class="admin-header"><h2>Panel de administración</h2><button id="logout" class="back-button">Cerrar sesión</button></div><div class="admin-tabs"><button class="admin-tab active" data-pane="tournaments">Torneos</button><button class="admin-tab" data-pane="teams">Equipos</button><button class="admin-tab" data-pane="players">Jugadores</button><button class="admin-tab" data-pane="matches">Partidos</button><button class="admin-tab" data-pane="stats">Estadísticas</button></div><div id="adminContent"></div></div></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="admin.js"></script></body></html>
+<!doctype html><html lang="es"><head><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080808"><link rel="stylesheet" href="styles.css"><title>POWER+ · Panel privado</title></head><body class="power-admin-body">
+<header class="power-admin-topbar">
+  <a class="brand power-admin-brand" href="index.html" aria-label="POWER+ inicio">
+    <img class="brand-logo" src="pfl-logo-original.png" alt="Logotipo original de POWER FLAG LEAGUE">
+    <span class="brand-copy"><b>POWER<span>+</span></b><small>ADMINISTRACIÓN DE LA LIGA</small></span>
+  </a>
+  <div class="power-admin-topbar-meta"><span class="power-admin-system-label">POWER FLAG LEAGUE / POWER+</span><a href="index.html">VER APLICACIÓN ↗</a></div>
+</header>
+<main class="power-admin-layout">
+  <aside class="power-admin-sidebar" aria-label="Navegación administrativa">
+    <p class="power-admin-sidebar-label">CENTRO DE ADMINISTRACIÓN</p>
+    <div class="power-admin-sidebar-brand"><span class="power-admin-sidebar-mark">＋</span><span>POWER+<small>CONTROL ROOM</small></span></div>
+    <div class="admin-tabs power-admin-nav" role="navigation" aria-label="Secciones de POWER+">
+      <button class="admin-tab active" data-pane="tournaments"><span>01</span> Torneos</button>
+      <button class="admin-tab" data-pane="teams"><span>02</span> Equipos</button>
+      <button class="admin-tab" data-pane="players"><span>03</span> Jugadores</button>
+      <button class="admin-tab" data-pane="matches"><span>04</span> Partidos</button>
+      <button class="admin-tab" data-pane="stats"><span>05</span> Estadísticas</button>
+    </div>
+    <div class="power-admin-sidebar-foot"><span class="power-admin-status-dot"></span> SISTEMA DE GESTIÓN POWER+</div>
+  </aside>
+  <section class="power-admin-main">
+    <section class="admin-panel power-admin-panel">
+      <div class="power-admin-login-head">
+        <p class="eyebrow">ACCESO RESTRINGIDO</p>
+        <h1>Administración <span>POWER+</span></h1>
+        <p class="power-admin-lead">Gestiona torneos, equipos, jugadores, encuentros y estadísticas oficiales de la liga.</p>
+      </div>
+      <p class="admin-note">Esta dirección no aparece en la aplicación pública. Solo una cuenta autorizada podrá entrar; los permisos también se validan en la base de datos.</p>
+      <form id="loginForm" class="admin-form power-admin-login-form">
+        <label>Correo electrónico<input type="email" name="email" autocomplete="username" required></label>
+        <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="action-button full">Iniciar sesión <span>↗</span></button>
+      </form>
+      <p id="status" class="admin-note" aria-live="polite"></p>
+      <div id="adminArea" hidden>
+        <div class="admin-header power-admin-content-head"><div><p class="eyebrow">POWER FLAG LEAGUE / CONTROL ROOM</p><h2>Centro de <span>administración.</span></h2><p>Administra la operación deportiva de POWER+ desde un solo lugar.</p></div><button id="logout" class="back-button">Cerrar sesión</button></div>
+        <div id="adminContent" class="power-admin-content"></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="admin.js"></script>
+</body></html>
