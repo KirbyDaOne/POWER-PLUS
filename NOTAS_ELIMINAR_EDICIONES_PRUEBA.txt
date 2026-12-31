@@ -1,0 +1,18 @@
+POWER+ - ELIMINAR EDICIONES DE PRUEBA
+
+CAMBIO INCLUIDO
+- En Gestión de temporadas aparece "Eliminar edición de prueba" únicamente para ediciones BORRADOR.
+- Las ediciones ACTIVA y CERRADA no muestran esta opción.
+- Antes de borrar, se muestra la lista de torneos vinculados y se solicita confirmación adicional escribiendo el nombre de la edición (o el año si no tiene nombre).
+- Cada torneo vinculado se procesa con la función existente delete_tournament_complete.
+- Después se elimina el registro de season_editions.
+- Si falla la eliminación de un torneo, el proceso se detiene y la edición permanece para revisión.
+
+PASO EN SUPABASE
+Ejecutar una sola vez el archivo PERMISOS_ELIMINAR_EDICIONES.sql en SQL Editor.
+
+IMPORTANTE
+- No se elimina el registro base de public.seasons.
+- No se elimina el perfil global de jugadores ni datos de otros torneos.
+- Los datos propios de los torneos vinculados a la edición sí se eliminan por medio de delete_tournament_complete; verificar que sean exclusivamente datos de prueba antes de confirmar.
+- No usar esta función para ediciones oficiales.

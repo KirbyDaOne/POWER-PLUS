@@ -7,13 +7,15 @@ const APP_SHELL = [
   './supabase-config.js',
   './manifest.webmanifest',
   './pfl-logo-original.png',
-  './power-plus-logo.png',
   './assets/tournaments/monday-night.png',
   './assets/tournaments/respect-thursday.png',
   './assets/tournaments/thunder-thursday.png',
   './assets/tournaments/saturday-showtime.png',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './favicon-32.png',
+  './favicon.ico'
 ];
 
 self.addEventListener('install', (event) => {

@@ -77,7 +77,7 @@ document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const
 document.getElementById('logout').onclick=async()=>{await sb.auth.signOut();document.getElementById('adminArea').hidden=true;document.getElementById('loginForm').hidden=false;status.textContent='Sesión cerrada.'};
 document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{pane=b.dataset.pane;renderPane()});
 async function loadAdmin(){const {data:{user}}=await sb.auth.getUser();if(!user){status.textContent='Sesión no válida.';return;}const {data:allowed,error}=await sb.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!allowed){await sb.auth.signOut();status.textContent='Esta cuenta no tiene permisos de administración.';return;}status.textContent='Sesión administrativa iniciada.';document.getElementById('loginForm').hidden=true;document.getElementById('adminArea').hidden=false;await fetchLists();}
-async function fetchLists(){for(const t of ['tournaments','team_identities','teams','players','matches','player_team_memberships','match_round_counters','player_match_attendance','playmaker_awards','player_match_stats','seasons','season_editions','tournament_identities']){const query=sb.from(t).select('*');const ordered=query.order(t==='tournaments'?'name':t==='teams'?'name':t==='players'?'full_name':t==='matches'?'game_date':t==='match_round_counters'?'updated_at':t==='seasons'?'season_year':t==='season_editions'?'season_year':'created_at');const {data,error}=await ordered;if(error){status.textContent='Error leyendo '+t+': '+error.message;return;}cache[t]=data||[];}renderPane();}
+async function fetchLists(){const readErrors=[];for(const t of ['tournaments','team_identities','teams','players','matches','player_team_memberships','match_round_counters','player_match_attendance','playmaker_awards','player_match_stats','seasons','season_editions','tournament_identities']){const query=sb.from(t).select('*');const ordered=query.order(t==='tournaments'?'name':t==='teams'?'name':t==='players'?'full_name':t==='matches'?'game_date':t==='match_round_counters'?'updated_at':t==='seasons'?'season_year':t==='season_editions'?'season_year':'created_at');const {data,error}=await ordered;if(error){cache[t]=[];readErrors.push(t+': '+error.message);continue;}cache[t]=data||[];}renderPane();if(readErrors.length){status.textContent='Aviso de lectura en Supabase: '+readErrors.join(' | ')+'. Las demás secciones se cargaron; revisa los permisos de las tablas indicadas.';}}
 function select(name,rows){return `<label>${name}<select name="${name}" required>${rows.map(x=>`<option value="${x.id}">${esc(x.name||x.full_name)}</option>`).join('')}</select></label>`}
 function formField(label,name,type='text',required=true){return `<label>${label}<input name="${name}" type="${type}" ${required?'required':''}></label>`}
 async function uploadPlayerPhoto(file,playerId){
@@ -185,13 +185,21 @@ function renderPane(){
     if(!editionName||!tournamentName){showError('Completa el nombre de la edición y del torneo.');return;}
     if(!selectedCategories.length){showError('Selecciona al menos una categoría para este torneo.');return;}
     if(start&&end&&end<start){showError('La fecha de cierre no puede ser anterior al inicio.');return;}
-    const normName=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
+    const normName=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase();
     let tournamentIdentity=(cache.tournament_identities||[]).find(x=>normName(x.name)===normName(tournamentName));
     if(!tournamentIdentity){
      const createdIdentity=await sb.from('tournament_identities').insert({name:tournamentName,slogan:slogan||null}).select('*').single();
-     if(createdIdentity.error)throw new Error(`No se pudo registrar la identidad del torneo: ${createdIdentity.error.message}`);
-     tournamentIdentity=createdIdentity.data;cache.tournament_identities.push(tournamentIdentity);
-    }else if(slogan&&tournamentIdentity.slogan!==slogan){
+     if(createdIdentity.error){
+      const refreshed=await sb.from('tournament_identities').select('*');
+      if(refreshed.error)throw new Error(`No se pudo verificar la identidad existente: ${refreshed.error.message}`);
+      tournamentIdentity=(refreshed.data||[]).find(x=>normName(x.name)===normName(tournamentName));
+      if(!tournamentIdentity)throw new Error(`No se pudo registrar ni recuperar la identidad del torneo: ${createdIdentity.error.message}`);
+      cache.tournament_identities=refreshed.data||[];
+     }else{
+      tournamentIdentity=createdIdentity.data;cache.tournament_identities.push(tournamentIdentity);
+     }
+    }
+    if(slogan&&tournamentIdentity.slogan!==slogan){
      const updatedIdentity=await sb.from('tournament_identities').update({slogan}).eq('id',tournamentIdentity.id).select('*').single();
      if(updatedIdentity.error)throw new Error(`No se pudo actualizar el lema: ${updatedIdentity.error.message}`);
      tournamentIdentity=updatedIdentity.data;

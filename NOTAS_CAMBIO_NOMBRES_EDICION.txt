@@ -1,0 +1,14 @@
+POWER+ — Ajuste del selector de nombres temáticos
+
+En Gestión de temporadas, el campo «Nombre de la edición» ahora es un selector desplegable con:
+- GENESIS
+- ASCENSION
+- DOMINION
+- LEGACY
+- UNBREAKABLE
+- GLORY
+
+También permite dejar el nombre vacío mediante «Sin nombre temático».
+
+Este cambio solo modifica la interfaz de creación de ediciones en admin.js.
+No cambia torneos, lemas, fechas, estados, datos de Supabase ni el historial de jugadores.
