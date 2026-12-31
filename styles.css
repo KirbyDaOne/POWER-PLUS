@@ -860,3 +860,61 @@ footer{border-top-color:#3c3324;color:#888982}
     padding-bottom: 22px !important;
   }
 }
+
+
+/* POWER+ — AJUSTE DEFINITIVO DE ALTURA DE PORTADA MÓVIL
+   Reduce el espacio vertical y evita conservar la altura mínima
+   de las reglas anteriores. Solo afecta pantallas móviles. */
+@media screen and (max-width: 760px) {
+  #app > .hero {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 22px 22px 26px !important;
+    margin-top: 0 !important;
+    align-items: start !important;
+    align-content: start !important;
+    gap: 0 !important;
+  }
+
+  #app > .hero > .hero-copy {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    align-self: start !important;
+  }
+
+  #app > .hero .eyebrow {
+    margin: 0 0 18px !important;
+  }
+
+  #app > .hero h1.power-hero-title {
+    margin: 0 !important;
+  }
+
+  #app > .hero .hero-sub {
+    margin: 18px 0 20px !important;
+  }
+
+  #app > .hero .primary-link {
+    margin: 0 !important;
+  }
+
+  #app > .hero > .hero-art {
+    display: none !important;
+  }
+
+  #app > .hero::after {
+    top: 28% !important;
+    bottom: 0 !important;
+    right: -5% !important;
+    width: 105% !important;
+  }
+}
+
+@media screen and (max-width: 430px) {
+  #app > .hero {
+    padding: 18px 22px 24px !important;
+  }
+}
