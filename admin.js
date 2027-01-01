@@ -138,8 +138,7 @@ async function powerCreateMatchImage(match){
  const tournament=cache.tournaments.find(t=>String(t.id)===String(match.tournament_id))||{};
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
- // ÚNICO CAMBIO VISUAL: usar la plantilla perlada oficial como fondo.
- // La plantilla está en POWER_PLUS_PUBLICACION/assets/templates/.
+ // Fondo aperlado oficial de POWER INFORMA. Se conserva intacta la composición de la ficha.
  const template=await new Promise((resolve,reject)=>{
   const im=new Image();
   im.onload=()=>resolve(im);
@@ -168,16 +167,13 @@ async function powerCreateMatchImage(match){
    ctx.restore();
   }
  }
- // Marco exterior doble y esquinas técnicas.
- ctx.strokeStyle='#d7ad4e';ctx.lineWidth=5;ctx.strokeRect(34,34,1012,1372);ctx.strokeStyle='rgba(215,173,78,.42)';ctx.lineWidth=1.5;ctx.strokeRect(54,54,972,1332);
- ctx.save();ctx.strokeStyle='#d7ad4e';ctx.lineWidth=7;[[34,34,1,1],[1046,34,-1,1],[34,1406,1,-1],[1046,1406,-1,-1]].forEach(([x,y,dx,dy])=>{ctx.beginPath();ctx.moveTo(x+dx*54,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*54);ctx.stroke();});ctx.restore();
- const gold='#d7ad4e',goldLight='#f0d995',white='#f4f1e9',silver='#aeb2b8',muted='#a7a6a1';
- function goldFill(y1,y2){const g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,'#f2dc9a');g.addColorStop(.42,'#d7ad4e');g.addColorStop(.72,'#9b7129');g.addColorStop(1,'#e5c777');return g;}
+ const gold='#9b6b16',goldLight='#6f4a0b',white='#171717',silver='#4b4b4b',muted='#4b4b4b';
+ function goldFill(y1,y2){const g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,'#9b6b16');g.addColorStop(.42,'#80540d');g.addColorStop(.72,'#5f3e08');g.addColorStop(1,'#9b6b16');return g;}
  function fit(text,maxWidth,size,weight='800'){let s=size;do{ctx.font=`${weight} ${s}px Impact,Arial,sans-serif`;if(ctx.measureText(text).width<=maxWidth||s<=22)break;s-=2;}while(s>20);}
  ctx.textAlign='center';ctx.textBaseline='alphabetic';
  // Cabecera editorial POWER+.
  ctx.fillStyle=goldFill(94,150);ctx.font='900 48px Impact,Arial,sans-serif';ctx.fillText('POWER+',540,145);
- ctx.fillStyle='rgba(215,173,78,.75)';ctx.font='800 17px Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE  /  MATCH DAY',540,184);
+ ctx.fillStyle='#80570f';ctx.font='800 17px Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE  /  MATCH DAY',540,184);
  ctx.strokeStyle='rgba(215,173,78,.65)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(170,213);ctx.lineTo(910,213);ctx.stroke();
  const tournamentName=String(tournament.name||'POWER FLAG LEAGUE').toUpperCase();fit(tournamentName,900,58,'900');ctx.fillStyle=white;ctx.fillText(tournamentName,540,292);
  const category=String(match.category||'').toUpperCase();ctx.fillStyle=goldFill(315,360);ctx.font='800 36px Impact,Arial,sans-serif';ctx.fillText(category,540,350);
@@ -202,7 +198,7 @@ async function powerCreateMatchImage(match){
  ctx.fillStyle=white;ctx.font='800 36px Impact,Arial,sans-serif';ctx.fillText(match.field_name?`CAMPO ${String(match.field_name).toUpperCase()}`:'CAMPO POR CONFIRMAR',540,1235);
  ctx.strokeStyle='rgba(215,173,78,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(300,1285);ctx.lineTo(780,1285);ctx.stroke();
  ctx.fillStyle=goldFill(1310,1355);ctx.font='900 30px Impact,Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE',540,1340);
- ctx.fillStyle='rgba(215,173,78,.65)';ctx.font='700 13px Arial,sans-serif';ctx.fillText('PLAY WITH POWER',540,1372);
+ ctx.fillStyle='#80570f';ctx.font='700 13px Arial,sans-serif';ctx.fillText('PLAY WITH POWER',540,1372);
  const link=document.createElement('a');link.download=`POWER-MATCH-${hn.replace(/[^A-Z0-9]+/g,'-')}-VS-${an.replace(/[^A-Z0-9]+/g,'-')}.png`;link.href=canvas.toDataURL('image/png');link.click();
 }
 function powerShowMatchImageAction(match){
