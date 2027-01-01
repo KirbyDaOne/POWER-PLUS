@@ -1,7 +1,78 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080808"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="styles.css"><title>POWER+ LIVE SCORE</title></head>
-<body><main class="section" style="max-width:760px;margin:0 auto;padding-top:28px"><a class="brand" href="index.html"><img class="brand-logo" src="pfl-logo-original.png?v=20261230b" alt="POWER FLAG LEAGUE"><span class="brand-copy"><b>POWER<span>+</span></b><small>LIVE SCORE</small></span></a>
-<section class="admin-panel" style="display:block;position:static;margin-top:28px"><div class="admin-header"><div><p class="eyebrow">CAPTURA REMOTA</p><h2>Marcador final</h2></div></div><p class="admin-note">Selecciona un partido y registra únicamente el resultado final. El resto de la información se administra desde el panel principal.</p>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080808"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="styles.css"><title>POWER+ LIVE SCORE</title>
+<style>
+/* Ajustes exclusivos de POWER+ LIVE SCORE */
+.live-score-page{min-height:100vh;background:#080808}
+.live-score-shell{
+  width:min(1180px,calc(100% - 64px));
+  max-width:none;
+  margin:0 auto;
+  padding:34px 0 64px;
+  box-sizing:border-box;
+}
+.live-score-shell>.brand{display:flex;align-items:center;margin-bottom:26px}
+.live-score-panel{
+  box-sizing:border-box;
+  width:100%;
+  min-height:calc(100vh - 150px);
+  margin:0;
+  padding:clamp(24px,3.2vw,48px);
+  border:1px solid #34302a;
+  border-radius:12px;
+  background:linear-gradient(145deg,#141414,#090909);
+  overflow:visible;
+}
+.live-score-panel .admin-header{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.live-score-panel .admin-header h2{font-size:clamp(38px,5vw,64px);line-height:1.02;margin:8px 0 18px}
+.live-score-panel .admin-header h3{font-size:clamp(22px,2.4vw,30px)}
+.live-score-panel>.admin-note{max-width:760px;font-size:14px;line-height:1.6}
+.live-score-panel .admin-form{
+  width:100%;
+  box-sizing:border-box;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+  padding:24px;
+  margin:22px 0;
+}
+.live-score-panel #liveArea>.admin-form{grid-template-columns:minmax(0,1fr)}
+.live-score-panel #scoreForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live-score-panel .admin-form label{min-width:0;font-size:14px}
+.live-score-panel .admin-form input,
+.live-score-panel .admin-form select{box-sizing:border-box;min-height:48px;font-size:16px}
+.live-score-panel .admin-form .full,
+.live-score-panel #matchInfo,
+.live-score-panel #resultImageAction,
+.live-score-panel #scoreForm>button{grid-column:1/-1}
+.live-score-panel .action-button,
+.live-score-panel .back-button{min-height:50px;font-size:15px}
+.live-score-panel #matchInfo{font-size:14px;line-height:1.6}
+.live-score-panel #resultImageAction .admin-note{margin-bottom:0}
+@media(max-width:760px){
+  .live-score-shell{width:calc(100% - 32px);padding:20px 0 42px}
+  .live-score-panel{min-height:0;padding:22px 16px;border-radius:9px}
+  .live-score-panel .admin-header{align-items:flex-start;flex-wrap:wrap}
+  .live-score-panel .admin-header h2{font-size:clamp(36px,10vw,52px)}
+  .live-score-panel .admin-form{grid-template-columns:minmax(0,1fr);padding:16px;gap:14px}
+  .live-score-panel #scoreForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .live-score-panel .admin-form .full,
+  .live-score-panel #matchInfo,
+  .live-score-panel #resultImageAction,
+  .live-score-panel #scoreForm>button{grid-column:1/-1}
+  .live-score-panel .back-button{margin:0}
+}
+@media(max-width:420px){
+  .live-score-shell{width:calc(100% - 22px);padding-top:12px}
+  .live-score-panel{padding:18px 12px}
+  .live-score-panel #scoreForm{grid-template-columns:1fr}
+  .live-score-panel #scoreForm>button,
+  .live-score-panel #matchInfo,
+  .live-score-panel #resultImageAction{grid-column:1}
+}
+</style>
+
+</head>
+<body class="live-score-page"><main class="section live-score-shell"><a class="brand" href="index.html"><img class="brand-logo" src="pfl-logo-original.png?v=20261230b" alt="POWER FLAG LEAGUE"><span class="brand-copy"><b>POWER<span>+</span></b><small>LIVE SCORE</small></span></a>
+<section class="admin-panel live-score-panel" style="display:block;position:static;margin-top:28px"><div class="admin-header"><div><p class="eyebrow">CAPTURA REMOTA</p><h2>Marcador final</h2></div></div><p class="admin-note">Selecciona un partido y registra únicamente el resultado final. El resto de la información se administra desde el panel principal.</p>
 <form id="loginForm" class="admin-form"><label>Correo electrónico<input type="email" name="email" autocomplete="username" required></label><label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label><button class="action-button full" type="submit">Entrar a LIVE SCORE</button></form>
 <div id="liveArea" hidden><div class="admin-header"><h3>Partidos</h3><button id="logout" class="back-button" type="button">Cerrar sesión</button></div><div class="admin-form"><label>Seleccionar partido<select id="matchSelect" required><option value="">Cargando partidos…</option></select></label></div><form id="scoreForm" class="admin-form" style="margin-top:18px" hidden><div id="matchInfo" class="admin-note" style="grid-column:1/-1"></div><div class="score-input-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;grid-column:1/-1"><label id="homeLabel">Equipo local<input name="home_score" type="number" min="0" max="999" inputmode="numeric" required></label><label id="awayLabel">Equipo visitante<input name="away_score" type="number" min="0" max="999" inputmode="numeric" required></label></div><button class="action-button full" type="submit" style="grid-column:1/-1">Guardar marcador final</button><div id="resultImageAction" style="grid-column:1/-1" hidden><button id="createResultImage" class="action-button full" type="button">GENERAR IMAGEN DEL RESULTADO</button><p id="resultImageFeedback" class="admin-note" aria-live="polite"></p></div></form></div><p id="status" class="admin-note" aria-live="polite"></p></section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="live-score.js?v=20261231-3"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="live-score.js?v=20270101-responsive1"></script></body></html>
