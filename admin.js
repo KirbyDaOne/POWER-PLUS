@@ -60,7 +60,7 @@ document.addEventListener('submit',event=>{
 let pane='tournaments',playerFilters={tournament:'',category:'',team:'',search:''},cache={tournaments:[],teams:[],team_identities:[],players:[],matches:[],player_team_memberships:[],match_round_counters:[],seasons:[],season_editions:[],tournament_identities:[]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const POWER_CATEGORIES=['Femenil','Varonil','Mixto','35+','40+'];
-const tournamentCategories=tournamentId=>{const t=cache.tournaments.find(x=>String(x.id)===String(tournamentId));return Array.isArray(t?.categories)&&t.categories.length?t.categories:POWER_CATEGORIES;};
+const tournamentCategories=tournamentId=>POWER_CATEGORIES;
 function wireTournamentCategoryForms(root){root.querySelectorAll('form[data-category-by-tournament]').forEach(form=>{const tournament=form.elements.tournament_id,category=form.elements.category;if(!tournament||!category)return;const update=()=>{const allowed=tournamentCategories(tournament.value);const current=category.value;category.innerHTML=(category.required?'<option value="">Selecciona categoría</option>':'')+allowed.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');category.value=allowed.includes(current)?current:(category.required?'':allowed[0]||'');};tournament.addEventListener('change',update);update();});}
 function powerTournamentLogo(tournament){
  const name=String(tournament?.name||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
@@ -609,7 +609,7 @@ La inscripción anterior terminará el ${oldEnd} y comenzará con ${newTeam.name
   const updatePlayerMode=()=>{const isNew=modeEl.value==='new';newFields.hidden=!isNew;existingFields.hidden=isNew;newFields.querySelectorAll('input').forEach(input=>input.required=isNew&&input.name==='full_name');existingPlayerEl.required=!isNew;};
   modeEl.addEventListener('change',updatePlayerMode);updatePlayerMode();
   const tournamentEl=document.getElementById('playerTournament'),categoryEl=document.getElementById('playerCategory'),teamEl=document.getElementById('playerTeam');
-  const updateCategoriesAndTeams=()=>{const tr=cache.tournaments.find(t=>String(t.id)===String(tournamentEl.value));const cats=Array.isArray(tr?.categories)&&tr.categories.length?tr.categories:POWER_CATEGORIES;categoryEl.innerHTML='<option value="">Selecciona categoría</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');teamEl.innerHTML='<option value="">Primero selecciona categoría</option>';teamEl.disabled=true;};
+  const updateCategoriesAndTeams=()=>{const tr=cache.tournaments.find(t=>String(t.id)===String(tournamentEl.value));const cats=POWER_CATEGORIES;categoryEl.innerHTML='<option value="">Selecciona categoría</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');teamEl.innerHTML='<option value="">Primero selecciona categoría</option>';teamEl.disabled=true;};
   const updateTeams=()=>{const matches=cache.teams.filter(t=>t.tournament_id===tournamentEl.value&&t.category===categoryEl.value);teamEl.innerHTML=matches.length?matches.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join(''):'<option value="">No hay equipos para este torneo y categoría</option>';teamEl.disabled=!matches.length;};
   tournamentEl.addEventListener('change',updateCategoriesAndTeams);categoryEl.addEventListener('change',updateTeams);updateCategoriesAndTeams();
  }
