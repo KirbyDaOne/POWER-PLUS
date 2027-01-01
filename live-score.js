@@ -24,10 +24,9 @@ function tournamentLogo(name){
 async function createResultImage(m){
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
- // Fondo aperlado oficial ya existente en assets. No se modifica la composición del marcador.
- const pearlBackground=await new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=new URL('/assets/templates/power-informa-template.png',window.location.origin).href;});
- if(!pearlBackground)throw new Error('No se encontró assets/templates/power-informa-template.png');
- ctx.drawImage(pearlBackground,0,0,W,H);
+ // Fondo oficial aperlado de POWER INFORMA. Se conserva el lienzo y toda la composición.
+ const template=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('No se pudo cargar assets/templates/power-informa-template.png'));im.src=new URL('assets/templates/power-informa-template.png',document.baseURI).href;});
+ ctx.drawImage(template,0,0,W,H);
  const tournamentPath=tournamentLogo(m.tournament?.name);
  if(tournamentPath){
   const watermark=await new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=new URL('/'+tournamentPath.replace(/^\/+/,''),window.location.origin).href;});
