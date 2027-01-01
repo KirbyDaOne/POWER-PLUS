@@ -63,7 +63,7 @@ const POWER_CATEGORIES=['Femenil','Varonil','Mixto','35+','40+'];
 const tournamentCategories=tournamentId=>POWER_CATEGORIES;
 function wireTournamentCategoryForms(root){root.querySelectorAll('form[data-category-by-tournament]').forEach(form=>{const tournament=form.elements.tournament_id,category=form.elements.category;if(!tournament||!category)return;const update=()=>{const allowed=tournamentCategories(tournament.value);const current=category.value;category.innerHTML=(category.required?'<option value="">Selecciona categoría</option>':'')+allowed.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');category.value=allowed.includes(current)?current:(category.required?'':allowed[0]||'');};tournament.addEventListener('change',update);update();});}
 function powerTournamentLogo(tournament){
- const name=String(tournament?.name||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ const name=String(tournament?.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  if(name.includes('monday')||name.includes('lunes'))return 'assets/tournaments/monday-night.png';
  if(name.includes('respect')||name.includes('jueves'))return 'assets/tournaments/respect-thursday.png';
  if(name.includes('thunder'))return 'assets/tournaments/thunder-thursday.png';
@@ -130,6 +130,94 @@ function printTeamRoster(teamId){
  </style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Guardar PDF</button><button onclick="window.close()">Cerrar</button></div><main class="sheet"><header class="heading"><div><div class="brand">POWER<span>+</span> · POWER FLAG LEAGUE</div><div class="title">CONTROL DE ASISTENCIAS</div></div><div class="meta"><strong>${esc(title)}</strong><br>${esc(tournament?.name||'Torneo')} · ${esc(team.category||'')}<br>Temporada ${esc(tournament?.season||'')}</div></header><p class="instructions">Marca una casilla por jugador en cada jornada o sesión. Plantilla: ${roster.length} jugador(es) activo(s). Se incluyen foto, nombre, número y posición. Formato de 15 jugadores y 10 controles de asistencia.</p><table><thead><tr><th class="num">#</th><th class="photo">FOTO</th><th class="name">NOMBRE DEL JUGADOR</th><th class="jersey">NÚM.</th><th class="pos">POS.</th>${Array.from({length:10},(_,i)=>`<th>ASIST. ${i+1}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table><footer class="footer"><span>POWER+ · Registro interno del equipo</span><span>Responsable: ______________________________</span></footer></main></body></html>`);
  w.document.close();
  status.textContent=`Formato imprimible generado para ${title}.`;
+}
+
+async function powerCreateMatchImage(match){
+ const home=cache.teams.find(t=>String(t.id)===String(match.home_team_id))||{};
+ const away=cache.teams.find(t=>String(t.id)===String(match.away_team_id))||{};
+ const tournament=cache.tournaments.find(t=>String(t.id)===String(match.tournament_id))||{};
+ const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d');
+ const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080909');bg.addColorStop(.48,'#151616');bg.addColorStop(1,'#080909');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // Textura y luz ambiental coherentes con la identidad visual de POWER+.
+ const glow=ctx.createRadialGradient(540,650,80,540,650,760);glow.addColorStop(0,'rgba(190,145,54,.11)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.strokeStyle='rgba(194,157,88,.055)';ctx.lineWidth=1;for(let y=110;y<H;y+=84){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.restore();
+ // Marca de agua local del torneo seleccionado.
+ // Se obtiene como Blob del mismo origen para evitar contaminación CORS del canvas.
+ const tournamentLogoPath=powerTournamentLogo(tournament);
+ if(tournamentLogoPath){
+  const logoUrl=new URL('/'+tournamentLogoPath.replace(/^\/+/,''),window.location.origin).href;
+  let watermark=null;
+  try{
+   const response=await fetch(logoUrl,{cache:'force-cache',credentials:'same-origin'});
+   if(response.ok){
+    const blob=await response.blob();
+    if(blob.size){
+     watermark=await createImageBitmap(blob);
+    }
+   }
+  }catch(error){
+   console.warn('POWER+: no se pudo cargar la marca de agua local',logoUrl,error);
+  }
+  if(watermark && watermark.width>0 && watermark.height>0){
+   ctx.save();
+   ctx.globalAlpha=.20;
+   ctx.globalCompositeOperation='source-over';
+   const maxW=960,maxH=900;
+   const scale=Math.min(maxW/watermark.width,maxH/watermark.height);
+   const ww=watermark.width*scale,wh=watermark.height*scale;
+   // Centro del área de enfrentamiento, detrás de escudos y nombres.
+   ctx.drawImage(watermark,(W-ww)/2,665-wh/2,ww,wh);
+   ctx.restore();
+   watermark.close?.();
+  }else{
+   console.warn('POWER+: el logo local del torneo no pudo decodificarse',logoUrl);
+  }
+ }
+ // Marco exterior doble y esquinas técnicas.
+ ctx.strokeStyle='#d7ad4e';ctx.lineWidth=5;ctx.strokeRect(34,34,1012,1372);ctx.strokeStyle='rgba(215,173,78,.42)';ctx.lineWidth=1.5;ctx.strokeRect(54,54,972,1332);
+ ctx.save();ctx.strokeStyle='#d7ad4e';ctx.lineWidth=7;[[34,34,1,1],[1046,34,-1,1],[34,1406,1,-1],[1046,1406,-1,-1]].forEach(([x,y,dx,dy])=>{ctx.beginPath();ctx.moveTo(x+dx*54,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*54);ctx.stroke();});ctx.restore();
+ const gold='#d7ad4e',goldLight='#f0d995',white='#f4f1e9',silver='#aeb2b8',muted='#a7a6a1';
+ function goldFill(y1,y2){const g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,'#f2dc9a');g.addColorStop(.42,'#d7ad4e');g.addColorStop(.72,'#9b7129');g.addColorStop(1,'#e5c777');return g;}
+ function fit(text,maxWidth,size,weight='800'){let s=size;do{ctx.font=`${weight} ${s}px Impact,Arial,sans-serif`;if(ctx.measureText(text).width<=maxWidth||s<=22)break;s-=2;}while(s>20);}
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ // Cabecera editorial POWER+.
+ ctx.fillStyle=goldFill(94,150);ctx.font='900 48px Impact,Arial,sans-serif';ctx.fillText('POWER+',540,145);
+ ctx.fillStyle='rgba(215,173,78,.75)';ctx.font='800 17px Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE  /  MATCH DAY',540,184);
+ ctx.strokeStyle='rgba(215,173,78,.65)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(170,213);ctx.lineTo(910,213);ctx.stroke();
+ const tournamentName=String(tournament.name||'POWER FLAG LEAGUE').toUpperCase();fit(tournamentName,900,58,'900');ctx.fillStyle=white;ctx.fillText(tournamentName,540,292);
+ const category=String(match.category||'').toUpperCase();ctx.fillStyle=goldFill(315,360);ctx.font='800 36px Impact,Arial,sans-serif';ctx.fillText(category,540,350);
+ // Línea de categoría y pequeño acento lateral.
+ ctx.fillStyle='rgba(215,173,78,.75)';ctx.fillRect(470,380,140,3);
+ async function loadLogo(url){if(!url)return null;return new Promise(resolve=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=url;});}
+ const [homeLogo,awayLogo]=await Promise.all([loadLogo(home.logo_url),loadLogo(away.logo_url)]);
+ // Placas discretas para equipos, manteniendo el contenido en primer plano.
+ function teamPlate(x){const g=ctx.createLinearGradient(x-190,0,x+190,0);g.addColorStop(0,'rgba(255,255,255,.015)');g.addColorStop(.5,'rgba(215,173,78,.055)');g.addColorStop(1,'rgba(255,255,255,.015)');ctx.fillStyle=g;ctx.fillRect(x-190,455,380,430);ctx.strokeStyle='rgba(215,173,78,.24)';ctx.lineWidth=1;ctx.strokeRect(x-190,455,380,430);}
+ teamPlate(285);teamPlate(795);
+ function logo(im,x,y){if(im){const max=245,scale=Math.min(max/im.width,max/im.height);const w=im.width*scale,h=im.height*scale;ctx.save();ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=22;ctx.drawImage(im,x-w/2,y-h/2,w,h);ctx.restore();}else{ctx.fillStyle='#202222';ctx.beginPath();ctx.arc(x,y,112,0,Math.PI*2);ctx.fill();ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=gold;ctx.font='900 70px Impact,Arial,sans-serif';ctx.fillText('PFL',x,y+24);}}
+ logo(homeLogo,285,630);logo(awayLogo,795,630);
+ ctx.fillStyle=goldFill(560,700);ctx.font='italic 900 102px Impact,Arial,sans-serif';ctx.fillText('VS',540,665);
+ ctx.fillStyle=white;const hn=String(home.name||'LOCAL').toUpperCase(),an=String(away.name||'VISITANTE').toUpperCase();fit(hn,350,45,'900');ctx.fillText(hn,285,820);fit(an,350,45,'900');ctx.fillText(an,795,820);
+ // Separador metálico y bloque de programación.
+ ctx.strokeStyle='rgba(215,173,78,.72)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(130,930);ctx.lineTo(950,930);ctx.stroke();
+ const matchLabel=match.match_type==='makeup'?'JUEGO DE REPOSICIÓN':match.match_type==='final'?'FINAL':match.match_type==='semifinal'?'SEMIFINAL':match.match_type==='playoffs'?'PLAYOFFS':`JORNADA ${match.round_number||1}`;
+ ctx.fillStyle=goldFill(970,1020);ctx.font='900 42px Impact,Arial,sans-serif';ctx.fillText(matchLabel,540,1005);
+ const date=match.game_date?new Date(`${match.game_date}T12:00:00`).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Fecha por confirmar';
+ fit(date.toUpperCase(),900,40,'900');ctx.fillStyle=white;ctx.fillText(date.toUpperCase(),540,1090);
+ ctx.fillStyle=silver;ctx.font='800 38px Impact,Arial,sans-serif';ctx.fillText(match.game_time?`HORA ${match.game_time}`:'HORA POR CONFIRMAR',540,1165);
+ ctx.fillStyle=white;ctx.font='800 36px Impact,Arial,sans-serif';ctx.fillText(match.field_name?`CAMPO ${String(match.field_name).toUpperCase()}`:'CAMPO POR CONFIRMAR',540,1235);
+ ctx.strokeStyle='rgba(215,173,78,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(300,1285);ctx.lineTo(780,1285);ctx.stroke();
+ ctx.fillStyle=goldFill(1310,1355);ctx.font='900 30px Impact,Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE',540,1340);
+ ctx.fillStyle='rgba(215,173,78,.65)';ctx.font='700 13px Arial,sans-serif';ctx.fillText('PLAY WITH POWER',540,1372);
+ const link=document.createElement('a');link.download=`POWER-MATCH-${hn.replace(/[^A-Z0-9]+/g,'-')}-VS-${an.replace(/[^A-Z0-9]+/g,'-')}.png`;link.href=canvas.toDataURL('image/png');link.click();
+}
+function powerShowMatchImageAction(match){
+ const form=document.getElementById('f');if(!form)return;
+ document.getElementById('powerMatchImageAction')?.remove();
+ const box=document.createElement('div');box.id='powerMatchImageAction';box.style.cssText='grid-column:1/-1;margin-top:12px;padding:16px;border:1px solid #c8a84e;border-radius:12px;background:#11151b';
+ box.innerHTML='<strong style="display:block;margin-bottom:8px;color:#e3c36a">PARTIDO GUARDADO</strong><p class="admin-note">Puedes crear la ficha vertical 3:4 para compartir con los equipos.</p><button type="button" class="action-button full" data-create-match-image>CREAR IMAGEN DEL PARTIDO</button><div class="admin-note" data-match-image-feedback aria-live="polite"></div>';
+ form.insertAdjacentElement('afterend',box);
+ box.querySelector('[data-create-match-image]').addEventListener('click',async e=>{const b=e.currentTarget,feedback=box.querySelector('[data-match-image-feedback]');b.disabled=true;b.textContent='GENERANDO IMAGEN…';try{await powerCreateMatchImage(match);feedback.textContent='Imagen generada. Si no comenzó la descarga, permite las descargas del navegador.';}catch(err){feedback.textContent='No se pudo generar la imagen: '+err.message;}finally{b.disabled=false;b.textContent='CREAR IMAGEN DEL PARTIDO';}});
 }
 
 function renderPane(){
@@ -747,7 +835,7 @@ La inscripción anterior terminará el ${oldEnd} y comenzará con ${newTeam.name
   
   const submitButton=f.querySelector('button[type="submit"]');
   if(pane==='matches'&&submitButton){submitButton.disabled=true;submitButton.textContent='Guardando partido…';}
-  const {error}=await sb.from(table).insert(v);if(error){if(pane==='matches'&&submitButton){submitButton.disabled=false;submitButton.textContent='Guardar partido';}status.textContent='No se pudo guardar: '+error.message;if(pane==='matches')powerNotice('No se pudo guardar el partido: '+error.message,'error');return;}status.textContent=pane==='matches'?'¡Partido guardado correctamente!':pane==='seasons'?'Temporada creada correctamente.':'Registro guardado.';if(pane==='matches')powerNotice('✓ ¡Partido guardado correctamente!');await fetchLists();
+  const {data:savedRow,error}=await sb.from(table).insert(v).select('*').single();if(error){if(pane==='matches'&&submitButton){submitButton.disabled=false;submitButton.textContent='Guardar partido';}status.textContent='No se pudo guardar: '+error.message;if(pane==='matches')powerNotice('No se pudo guardar el partido: '+error.message,'error');return;}status.textContent=pane==='matches'?'¡Partido guardado correctamente!':pane==='seasons'?'Temporada creada correctamente.':'Registro guardado.';if(pane==='matches')powerNotice('✓ ¡Partido guardado correctamente!');await fetchLists();if(pane==='matches'&&savedRow)powerShowMatchImageAction(savedRow);
  };
 }
 sb?.auth.getSession().then(({data})=>{if(data.session)loadAdmin()});
