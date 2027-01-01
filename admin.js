@@ -138,40 +138,33 @@ async function powerCreateMatchImage(match){
  const tournament=cache.tournaments.find(t=>String(t.id)===String(match.tournament_id))||{};
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
- const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080909');bg.addColorStop(.48,'#151616');bg.addColorStop(1,'#080909');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- // Textura y luz ambiental coherentes con la identidad visual de POWER+.
- const glow=ctx.createRadialGradient(540,650,80,540,650,760);glow.addColorStop(0,'rgba(190,145,54,.11)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- ctx.save();ctx.strokeStyle='rgba(194,157,88,.055)';ctx.lineWidth=1;for(let y=110;y<H;y+=84){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.restore();
- // Marca de agua local del torneo seleccionado.
- // Se obtiene como Blob del mismo origen para evitar contaminación CORS del canvas.
+ // Único cambio visual: usar la plantilla aperlada existente como fondo.
+ const template=await new Promise((resolve,reject)=>{
+  const im=new Image();
+  im.onload=()=>resolve(im);
+  im.onerror=()=>reject(new Error('No se pudo cargar assets-templates/power-informa-template.png'));
+  im.src=new URL('/assets-templates/power-informa-template.png',window.location.origin).href;
+ });
+ ctx.drawImage(template,0,0,W,H);
+ // La marca de agua corresponde al TORNEO elegido al programar el partido.
+ // No se usa el nombre de la edición ni la identidad/día del calendario.
  const tournamentLogoPath=powerTournamentLogo(tournament);
  if(tournamentLogoPath){
-  const logoUrl=new URL('/'+tournamentLogoPath.replace(/^\/+/,''),window.location.origin).href;
-  let watermark=null;
-  try{
-   const response=await fetch(logoUrl,{cache:'force-cache',credentials:'same-origin'});
-   if(response.ok){
-    const blob=await response.blob();
-    if(blob.size){
-     watermark=await createImageBitmap(blob);
-    }
-   }
-  }catch(error){
-   console.warn('POWER+: no se pudo cargar la marca de agua local',logoUrl,error);
-  }
-  if(watermark && watermark.width>0 && watermark.height>0){
+  const watermark=await new Promise(resolve=>{
+   const im=new Image();
+   // Logo local del proyecto: misma procedencia que POWER+, sin URL externa.
+   im.onload=()=>resolve(im);
+   im.onerror=()=>resolve(null);
+   im.src=new URL('/'+tournamentLogoPath.replace(/^\/+/,''),window.location.origin).href;
+  });
+  if(watermark){
    ctx.save();
    ctx.globalAlpha=.20;
-   ctx.globalCompositeOperation='source-over';
    const maxW=960,maxH=900;
    const scale=Math.min(maxW/watermark.width,maxH/watermark.height);
    const ww=watermark.width*scale,wh=watermark.height*scale;
-   // Centro del área de enfrentamiento, detrás de escudos y nombres.
    ctx.drawImage(watermark,(W-ww)/2,665-wh/2,ww,wh);
    ctx.restore();
-   watermark.close?.();
-  }else{
-   console.warn('POWER+: el logo local del torneo no pudo decodificarse',logoUrl);
   }
  }
  // Marco exterior doble y esquinas técnicas.
