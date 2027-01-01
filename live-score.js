@@ -21,11 +21,12 @@ function tournamentLogo(name){
 }
 async function createUniversalTemplateImage(m){
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
- const templateUrl=new URL('/assets/templates/power-informa-template.png',window.location.origin).href;
- const loadImage=(url,crossOrigin=false)=>new Promise(resolve=>{const im=new Image();if(crossOrigin)im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=url;});
+ if(!ctx)throw new Error('El navegador no pudo crear el lienzo de imagen.');
+ const templateUrl=new URL('assets/templates/power-informa-template.png',document.baseURI).href;
+ const loadImage=(url,crossOrigin=false)=>new Promise(resolve=>{if(typeof url!=='string'||!url.trim()){resolve(null);return;}const im=new Image();if(crossOrigin)im.crossOrigin='anonymous';im.onload=()=>resolve(im.naturalWidth>0&&im.naturalHeight>0?im:null);im.onerror=()=>resolve(null);im.src=url;});
  const template=await loadImage(templateUrl);
- if(!template)throw new Error('No se pudo cargar la plantilla POWER+ INFORMA. Verifica assets/templates/power-informa-template.png en la web.');
- ctx.drawImage(template,0,0,W,H);
+ if(!template)throw new Error('No se pudo cargar la plantilla. Comprueba que assets/templates/power-informa-template.png esté publicada junto a LIVE SCORE.');
+ try{ctx.drawImage(template,0,0,W,H);}catch(e){throw new Error('La plantilla se cargó, pero el navegador no pudo dibujarla: '+(e?.message||'error de imagen'));}
  const fit=(value,x,y,maxWidth,size,minSize,color,weight='900 italic')=>{
   const str=String(value??'').toUpperCase();let s=size;ctx.textAlign='center';ctx.textBaseline='middle';
   do{ctx.font=`${weight} ${s}px Arial`;if(ctx.measureText(str).width<=maxWidth||s<=minSize)break;s-=2;}while(s>minSize);
@@ -44,7 +45,7 @@ async function createUniversalTemplateImage(m){
  }
  // Composición simétrica: marcador negro en ambos lados y escudos grandes hacia el centro.
  const drawTeamLogo=(im,cx,cy,maxW,maxH)=>{
-  if(!im)return;const scale=Math.min(maxW/im.width,maxH/im.height),w=im.width*scale,h=im.height*scale;
+  if(!im||!im.naturalWidth||!im.naturalHeight)return;const scale=Math.min(maxW/im.naturalWidth,maxH/im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10;ctx.drawImage(im,cx-w/2,cy-h/2,w,h);ctx.restore();
  };
  drawTeamLogo(homeLogo,355,625,330,330);
@@ -65,7 +66,7 @@ async function createUniversalTemplateImage(m){
  const time=String(m.game_time||'').slice(0,5);
  fit(time?`HORA ${time}`:'',540,1285,900,34,24,'#777777','900 italic');
  const clean=s=>String(s||'EQUIPO').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
- const link=document.createElement('a');link.download=`POWER-RESULTADO-${clean(homeName)}-VS-${clean(awayName)}.png`;link.href=canvas.toDataURL('image/png');link.click();
+ let pngUrl;try{pngUrl=canvas.toDataURL('image/png');}catch(e){throw new Error('El navegador bloqueó la exportación por un recurso externo (logo). Revisa que los escudos permitan CORS: '+(e?.message||'error de exportación'));}const link=document.createElement('a');link.download=`POWER-RESULTADO-${clean(homeName)}-VS-${clean(awayName)}.png`;link.href=pngUrl;document.body.appendChild(link);link.click();link.remove();
 }
 async function createResultImage(m){return createUniversalTemplateImage(m);}
 
