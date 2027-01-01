@@ -142,8 +142,8 @@ async function powerCreateMatchImage(match){
  const template=await new Promise((resolve,reject)=>{
   const im=new Image();
   im.onload=()=>resolve(im);
-  im.onerror=()=>reject(new Error('No se pudo cargar assets/template/power-informa-template.png'));
-  im.src=new URL('/assets/template/power-informa-template.png',window.location.origin).href;
+  im.onerror=()=>reject(new Error('No se pudo cargar assets/templates/power-informa-template.png'));
+  im.src=new URL('/assets/templates/power-informa-template.png',window.location.origin).href;
  });
  ctx.drawImage(template,0,0,W,H);
  // La marca de agua corresponde al TORNEO elegido al programar el partido.
