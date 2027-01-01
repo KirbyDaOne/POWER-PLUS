@@ -138,12 +138,12 @@ async function powerCreateMatchImage(match){
  const tournament=cache.tournaments.find(t=>String(t.id)===String(match.tournament_id))||{};
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
- // Único cambio visual: usar la plantilla aperlada existente como fondo.
+ // Fondo aperlado oficial de POWER INFORMA. Se conserva intacta la composición de la ficha.
  const template=await new Promise((resolve,reject)=>{
   const im=new Image();
   im.onload=()=>resolve(im);
-  im.onerror=()=>reject(new Error('No se pudo cargar assets-templates/power-informa-template.png'));
-  im.src=new URL('/assets-templates/power-informa-template.png',window.location.origin).href;
+  im.onerror=()=>reject(new Error('No se pudo cargar assets/templates/power-informa-template.png'));
+  im.src=new URL('/assets/templates/power-informa-template.png',window.location.origin).href;
  });
  ctx.drawImage(template,0,0,W,H);
  // La marca de agua corresponde al TORNEO elegido al programar el partido.
