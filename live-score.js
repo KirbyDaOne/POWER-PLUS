@@ -21,10 +21,10 @@ function tournamentLogo(name){
 }
 async function createUniversalTemplateImage(m){
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
- const templateUrl=new URL('/assets/templates/power-score-template.png',window.location.origin).href;
+ const templateUrl=new URL('/assets/templates/power-informa-template.png',window.location.origin).href;
  const loadImage=(url,crossOrigin=false)=>new Promise(resolve=>{const im=new Image();if(crossOrigin)im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=url;});
  const template=await loadImage(templateUrl);
- if(!template)throw new Error('No se pudo cargar la plantilla POWER+ INFORMA. Verifica assets/templates/power-score-template.png en la web.');
+ if(!template)throw new Error('No se pudo cargar la plantilla POWER+ INFORMA. Verifica assets/templates/power-informa-template.png en la web.');
  // La plantilla ya contiene el diseño, POWER+, INFORMA y el panel vacío.
  ctx.drawImage(template,0,0,W,H);
  const gold='#f3c34e',white='#f5f2eb',silver='#c4c7ca';
@@ -40,8 +40,8 @@ async function createUniversalTemplateImage(m){
  if(tournamentPath){
   const tournamentImage=await loadImage(new URL('/'+tournamentPath.replace(/^\/+/,''),window.location.origin).href);
   if(tournamentImage){
-   const scale=Math.min(470/tournamentImage.width,470/tournamentImage.height),tw=tournamentImage.width*scale,th=tournamentImage.height*scale;
-   ctx.save();ctx.globalAlpha=.075;ctx.drawImage(tournamentImage,(W-tw)/2,575+(270-th)/2,tw,th);ctx.restore();
+   const scale=Math.min(390/tournamentImage.width,390/tournamentImage.height),tw=tournamentImage.width*scale,th=tournamentImage.height*scale;
+   ctx.save();ctx.globalAlpha=.085;ctx.drawImage(tournamentImage,(W-tw)/2,560+(300-th)/2,tw,th);ctx.restore();
   }
  }
  // Escudos y marcador se colocan dentro del panel central vacío.
@@ -49,24 +49,24 @@ async function createUniversalTemplateImage(m){
   if(!im)return;const s=Math.min(maxW/im.width,maxH/im.height),w=im.width*s,h=im.height*s;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=12;ctx.drawImage(im,cx-w/2,cy-h/2,w,h);ctx.restore();
  };
- drawTeamLogo(homeLogo,365,710,150,150);
- drawTeamLogo(awayLogo,715,710,150,150);
+ drawTeamLogo(homeLogo,365,650,155,160);
+ drawTeamLogo(awayLogo,715,650,155,160);
  // Los números quedan a los extremos para no tapar los escudos.
- ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 italic 112px Arial';
- ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=9;ctx.fillStyle='#101214';ctx.fillText(String(Number(m.home_score)||0),135,720);
- ctx.fillStyle=white;ctx.fillText(String(Number(m.away_score)||0),945,720);ctx.restore();
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 italic 104px Arial';
+ ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=9;ctx.fillStyle='#101214';ctx.fillText(String(Number(m.home_score)||0),135,655);
+ ctx.fillStyle=white;ctx.fillText(String(Number(m.away_score)||0),945,655);ctx.restore();
  // Información variable del partido en el espacio inferior de la plantilla.
- fit(homeName,270,865,390,34,20,white);
- fit(awayName,810,865,390,34,20,white);
+ fit(homeName,270,790,430,36,21,'#242424');
+ fit(awayName,810,790,430,36,21,'#242424');
  const tournamentName=String(m.tournament?.name||'POWER FLAG LEAGUE');
- fit(tournamentName,540,1010,900,42,24,gold);
- fit(String(m.category||''),540,1070,800,36,22,white);
+ fit(tournamentName,540,930,900,40,23,'#9b711c');
+ fit(String(m.category||''),540,990,800,34,21,'#242424');
  const round=m.match_type==='makeup'?'JUEGO DE REPOSICIÓN':m.match_type==='final'?'FINAL':m.match_type==='semifinal'?'SEMIFINAL':m.match_type==='playoffs'?'PLAYOFFS':`JORNADA ${m.round_number||1}`;
- fit(round,540,1130,800,36,22,gold);
+ fit(round,540,1050,800,34,21,'#9b711c');
  const date=m.game_date?new Date(`${m.game_date}T12:00:00`).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'FECHA POR CONFIRMAR';
- fit(date,540,1210,900,32,20,white);
+ fit(date,540,1130,900,30,19,'#242424');
  const time=String(m.game_time||'').slice(0,5);
- fit(time?`HORA ${time}`:'',540,1270,800,30,20,silver);
+ fit(time?`HORA ${time}`:'',540,1190,800,28,19,'#777777');
  const clean=s=>String(s||'EQUIPO').toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
  const link=document.createElement('a');link.download=`POWER-RESULTADO-${clean(homeName)}-VS-${clean(awayName)}.png`;link.href=canvas.toDataURL('image/png');link.click();
 }
