@@ -142,8 +142,8 @@ async function powerCreateMatchImage(match){
  const template=await new Promise((resolve,reject)=>{
   const im=new Image();
   im.onload=()=>resolve(im);
-  im.onerror=()=>reject(new Error('No se pudo cargar assets-templates/power-informa-template.png'));
-  im.src=new URL('/assets-templates/power-informa-template.png',window.location.origin).href;
+  im.onerror=()=>reject(new Error('No se pudo cargar assets/template/power-informa-template.png'));
+  im.src=new URL('/assets/template/power-informa-template.png',window.location.origin).href;
  });
  ctx.drawImage(template,0,0,W,H);
  // La marca de agua corresponde al TORNEO elegido al programar el partido.
@@ -167,8 +167,7 @@ async function powerCreateMatchImage(match){
    ctx.restore();
   }
  }
- // Paleta de alto contraste para la plantilla perlada; sin marco exterior añadido.
- const gold='#80520a',goldLight='#b88625',white='#171717',silver='#4a4a4a',muted='#55504a';
+ const gold='#d7ad4e',goldLight='#f0d995',white='#f4f1e9',silver='#aeb2b8',muted='#a7a6a1';
  function goldFill(y1,y2){const g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,'#f2dc9a');g.addColorStop(.42,'#d7ad4e');g.addColorStop(.72,'#9b7129');g.addColorStop(1,'#e5c777');return g;}
  function fit(text,maxWidth,size,weight='800'){let s=size;do{ctx.font=`${weight} ${s}px Impact,Arial,sans-serif`;if(ctx.measureText(text).width<=maxWidth||s<=22)break;s-=2;}while(s>20);}
  ctx.textAlign='center';ctx.textBaseline='alphabetic';
