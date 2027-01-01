@@ -41,7 +41,7 @@ async function createUniversalTemplateImage(m){
   const tournamentImage=await loadImage(new URL('/'+tournamentPath.replace(/^\/+/,''),window.location.origin).href);
   if(tournamentImage){
    const scale=Math.min(470/tournamentImage.width,470/tournamentImage.height),tw=tournamentImage.width*scale,th=tournamentImage.height*scale;
-   ctx.save();ctx.globalAlpha=.115;ctx.drawImage(tournamentImage,(W-tw)/2,565+(290-th)/2,tw,th);ctx.restore();
+   ctx.save();ctx.globalAlpha=.075;ctx.drawImage(tournamentImage,(W-tw)/2,575+(270-th)/2,tw,th);ctx.restore();
   }
  }
  // Escudos y marcador se colocan dentro del panel central vacío.
@@ -49,15 +49,15 @@ async function createUniversalTemplateImage(m){
   if(!im)return;const s=Math.min(maxW/im.width,maxH/im.height),w=im.width*s,h=im.height*s;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=12;ctx.drawImage(im,cx-w/2,cy-h/2,w,h);ctx.restore();
  };
- drawTeamLogo(homeLogo,365,710,180,185);
- drawTeamLogo(awayLogo,715,710,180,185);
+ drawTeamLogo(homeLogo,365,710,150,150);
+ drawTeamLogo(awayLogo,715,710,150,150);
  // Los números quedan a los extremos para no tapar los escudos.
  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 italic 112px Arial';
  ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=9;ctx.fillStyle='#101214';ctx.fillText(String(Number(m.home_score)||0),135,720);
  ctx.fillStyle=white;ctx.fillText(String(Number(m.away_score)||0),945,720);ctx.restore();
  // Información variable del partido en el espacio inferior de la plantilla.
- fit(homeName,270,930,420,38,22,white);
- fit(awayName,810,930,420,38,22,white);
+ fit(homeName,270,865,390,34,20,white);
+ fit(awayName,810,865,390,34,20,white);
  const tournamentName=String(m.tournament?.name||'POWER FLAG LEAGUE');
  fit(tournamentName,540,1010,900,42,24,gold);
  fit(String(m.category||''),540,1070,800,36,22,white);
@@ -65,7 +65,8 @@ async function createUniversalTemplateImage(m){
  fit(round,540,1130,800,36,22,gold);
  const date=m.game_date?new Date(`${m.game_date}T12:00:00`).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'FECHA POR CONFIRMAR';
  fit(date,540,1210,900,32,20,white);
- fit(m.game_time?`HORA ${m.game_time}`:'',540,1270,800,30,20,silver);
+ const time=String(m.game_time||'').slice(0,5);
+ fit(time?`HORA ${time}`:'',540,1270,800,30,20,silver);
  const clean=s=>String(s||'EQUIPO').toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
  const link=document.createElement('a');link.download=`POWER-RESULTADO-${clean(homeName)}-VS-${clean(awayName)}.png`;link.href=canvas.toDataURL('image/png');link.click();
 }
