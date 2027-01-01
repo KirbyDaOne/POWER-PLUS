@@ -24,7 +24,21 @@ async function createResultImage(m){
  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080909');bg.addColorStop(.48,'#151616');bg.addColorStop(1,'#080909');x.fillStyle=bg;x.fillRect(0,0,W,H);
  const glow=x.createRadialGradient(540,650,80,540,650,760);glow.addColorStop(0,'rgba(190,145,54,.11)');glow.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=glow;x.fillRect(0,0,W,H);
  const path=tournamentLogo(m.tournament?.name);
- if(path){const im=new Image();im.src='/'+path;await new Promise(r=>{im.onload=r;im.onerror=r;});if(im.naturalWidth){x.save();x.globalAlpha=.20;const sc=Math.min(960/im.width,900/im.height),w=im.width*sc,h=im.height*sc;x.drawImage(im,(W-w)/2,665-h/2,w,h);x.restore();}}
+ if(path){
+  const im=new Image();
+  im.crossOrigin='anonymous';
+  const logoUrl=new URL(path,document.baseURI).href;
+  const loaded=await new Promise(resolve=>{
+   im.onload=()=>resolve(true);
+   im.onerror=()=>resolve(false);
+   im.src=logoUrl;
+  });
+  if(loaded&&im.naturalWidth){
+   x.save();x.globalAlpha=.20;
+   const sc=Math.min(960/im.width,900/im.height),w=im.width*sc,h=im.height*sc;
+   x.drawImage(im,(W-w)/2,665-h/2,w,h);x.restore();
+  }
+ }
  x.strokeStyle='#d7ad4e';x.lineWidth=5;x.strokeRect(34,34,1012,1372);x.strokeStyle='rgba(215,173,78,.42)';x.lineWidth=1.5;x.strokeRect(54,54,972,1332);
  const gold='#d7ad4e',white='#f4f1e9',silver='#aeb2b8';const gf=(a,b)=>{const g=x.createLinearGradient(0,a,0,b);g.addColorStop(0,'#f2dc9a');g.addColorStop(.42,'#d7ad4e');g.addColorStop(.72,'#9b7129');g.addColorStop(1,'#e5c777');return g;};
  x.textAlign='center';x.fillStyle=gf(94,150);x.font='900 48px Impact,Arial';x.fillText('POWER+',540,145);x.fillStyle='rgba(215,173,78,.75)';x.font='800 17px Arial';x.fillText('POWER FLAG LEAGUE  /  FINAL SCORE',540,184);
