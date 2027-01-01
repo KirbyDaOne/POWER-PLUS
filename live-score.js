@@ -24,18 +24,23 @@ function tournamentLogo(name){
 async function createResultImage(m){
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
- // Fondo oficial aperlado de POWER INFORMA. Se conserva el lienzo y toda la composición.
- const template=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('No se pudo cargar assets/templates/power-informa-template.png'));im.src=new URL('assets/templates/power-informa-template.png',document.baseURI).href;});
- ctx.drawImage(template,0,0,W,H);
+ const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080909');bg.addColorStop(.48,'#151616');bg.addColorStop(1,'#080909');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ const glow=ctx.createRadialGradient(540,650,80,540,650,760);glow.addColorStop(0,'rgba(190,145,54,.11)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.strokeStyle='rgba(194,157,88,.055)';ctx.lineWidth=1;for(let y=110;y<H;y+=84){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.restore();
  const tournamentPath=tournamentLogo(m.tournament?.name);
  if(tournamentPath){
   const watermark=await new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=new URL('/'+tournamentPath.replace(/^\/+/,''),window.location.origin).href;});
   if(watermark){ctx.save();ctx.globalAlpha=.20;const maxW=960,maxH=900,scale=Math.min(maxW/watermark.width,maxH/watermark.height),ww=watermark.width*scale,wh=watermark.height*scale;ctx.drawImage(watermark,(W-ww)/2,665-wh/2,ww,wh);ctx.restore();}
  }
+ ctx.strokeStyle='#d7ad4e';ctx.lineWidth=5;ctx.strokeRect(34,34,1012,1372);ctx.strokeStyle='rgba(215,173,78,.42)';ctx.lineWidth=1.5;ctx.strokeRect(54,54,972,1332);
+ ctx.save();ctx.strokeStyle='#d7ad4e';ctx.lineWidth=7;[[34,34,1,1],[1046,34,-1,1],[34,1406,1,-1],[1046,1406,-1,-1]].forEach(([x,y,dx,dy])=>{ctx.beginPath();ctx.moveTo(x+dx*54,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*54);ctx.stroke();});ctx.restore();
  const gold='#d7ad4e',goldLight='#f0d995',white='#f4f1e9',silver='#aeb2b8';
  function goldFill(y1,y2){const g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,'#f2dc9a');g.addColorStop(.42,'#d7ad4e');g.addColorStop(.72,'#9b7129');g.addColorStop(1,'#e5c777');return g;}
  function fit(text,maxWidth,size,weight='800'){let s=size;do{ctx.font=`${weight} ${s}px Impact,Arial,sans-serif`;if(ctx.measureText(text).width<=maxWidth||s<=22)break;s-=2;}while(s>20);}
  ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ ctx.fillStyle=goldFill(94,150);ctx.font='900 48px Impact,Arial,sans-serif';ctx.fillText('POWER+',540,145);
+ ctx.fillStyle='rgba(215,173,78,.75)';ctx.font='800 17px Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE  /  MATCH DAY',540,184);
+ ctx.strokeStyle='rgba(215,173,78,.65)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(170,213);ctx.lineTo(910,213);ctx.stroke();
  const tournamentName=String(m.tournament?.name||'POWER FLAG LEAGUE').toUpperCase();fit(tournamentName,900,58,'900');ctx.fillStyle=white;ctx.fillText(tournamentName,540,292);
  const category=String(m.category||'').toUpperCase();ctx.fillStyle=goldFill(315,360);ctx.font='800 36px Impact,Arial,sans-serif';ctx.fillText(category,540,350);ctx.fillStyle='rgba(215,173,78,.75)';ctx.fillRect(470,380,140,3);
  async function loadLogo(url){if(!url)return null;return new Promise(resolve=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=url;});}
