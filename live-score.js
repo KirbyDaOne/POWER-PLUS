@@ -40,8 +40,8 @@ async function createUniversalTemplateImage(m){
  if(tournamentPath){
   const tournamentImage=await loadImage(new URL('/'+tournamentPath.replace(/^\/+/,''),window.location.origin).href);
   if(tournamentImage){
-   const scale=Math.min(390/tournamentImage.width,390/tournamentImage.height),tw=tournamentImage.width*scale,th=tournamentImage.height*scale;
-   ctx.save();ctx.globalAlpha=.085;ctx.drawImage(tournamentImage,(W-tw)/2,560+(300-th)/2,tw,th);ctx.restore();
+   const scale=Math.min(560/tournamentImage.width,560/tournamentImage.height),tw=tournamentImage.width*scale,th=tournamentImage.height*scale;
+   ctx.save();ctx.globalAlpha=.105;ctx.drawImage(tournamentImage,(W-tw)/2,650+(560-th)/2,tw,th);ctx.restore();
   }
  }
  // Escudos y marcador se colocan dentro del panel central vacío.
@@ -49,24 +49,24 @@ async function createUniversalTemplateImage(m){
   if(!im)return;const s=Math.min(maxW/im.width,maxH/im.height),w=im.width*s,h=im.height*s;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=12;ctx.drawImage(im,cx-w/2,cy-h/2,w,h);ctx.restore();
  };
- drawTeamLogo(homeLogo,365,650,155,160);
- drawTeamLogo(awayLogo,715,650,155,160);
+ drawTeamLogo(homeLogo,355,650,205,210);
+ drawTeamLogo(awayLogo,725,650,205,210);
  // Los números quedan a los extremos para no tapar los escudos.
- ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 italic 104px Arial';
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 italic 138px Arial';
  ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=9;ctx.fillStyle='#101214';ctx.fillText(String(Number(m.home_score)||0),135,655);
  ctx.fillStyle=white;ctx.fillText(String(Number(m.away_score)||0),945,655);ctx.restore();
  // Información variable del partido en el espacio inferior de la plantilla.
- fit(homeName,270,790,430,36,21,'#242424');
- fit(awayName,810,790,430,36,21,'#242424');
+ fit(homeName,270,805,470,52,30,'#242424');
+ fit(awayName,810,805,470,52,30,'#242424');
  const tournamentName=String(m.tournament?.name||'POWER FLAG LEAGUE');
- fit(tournamentName,540,930,900,40,23,'#9b711c');
- fit(String(m.category||''),540,990,800,34,21,'#242424');
+ fit(tournamentName,540,935,960,52,30,'#9b711c');
+ fit(String(m.category||''),540,1000,900,44,28,'#242424');
  const round=m.match_type==='makeup'?'JUEGO DE REPOSICIÓN':m.match_type==='final'?'FINAL':m.match_type==='semifinal'?'SEMIFINAL':m.match_type==='playoffs'?'PLAYOFFS':`JORNADA ${m.round_number||1}`;
- fit(round,540,1050,800,34,21,'#9b711c');
+ fit(round,540,1065,900,44,28,'#9b711c');
  const date=m.game_date?new Date(`${m.game_date}T12:00:00`).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'FECHA POR CONFIRMAR';
- fit(date,540,1130,900,30,19,'#242424');
+ fit(date,540,1150,960,38,24,'#242424');
  const time=String(m.game_time||'').slice(0,5);
- fit(time?`HORA ${time}`:'',540,1190,800,28,19,'#777777');
+ fit(time?`HORA ${time}`:'',540,1220,900,36,24,'#777777');
  const clean=s=>String(s||'EQUIPO').toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
  const link=document.createElement('a');link.download=`POWER-RESULTADO-${clean(homeName)}-VS-${clean(awayName)}.png`;link.href=canvas.toDataURL('image/png');link.click();
 }
