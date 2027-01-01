@@ -23,7 +23,7 @@ function tournamentLogo(name){
 // El único cambio visual es sustituir VS por el marcador final.
 async function createResultImage(m){
  const W=1080,H=1440,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
- const ctx=canvas.getContext('2d');
+ const ctx=canvas.getContext('2d');if(!ctx)throw new Error('El navegador no pudo iniciar el generador de imagen.');
  // Fondo aperlado oficial. La plantilla se carga desde la carpeta assets existente.
  const template=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('No se pudo cargar assets/templates/power-informa-template.png'));im.src=new URL('assets/templates/power-informa-template.png',window.location.href).href;});
  ctx.drawImage(template,0,0,W,H);
@@ -57,7 +57,7 @@ async function createResultImage(m){
  ctx.fillStyle=silver;ctx.font='800 38px Impact,Arial,sans-serif';ctx.fillText(m.game_time?`HORA ${m.game_time}`:'HORA POR CONFIRMAR',540,1165);
  ctx.fillStyle=white;ctx.font='800 36px Impact,Arial,sans-serif';ctx.fillText(m.field_name?`CAMPO ${String(m.field_name).toUpperCase()}`:'CAMPO POR CONFIRMAR',540,1235);
  ctx.strokeStyle='rgba(215,173,78,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(300,1285);ctx.lineTo(780,1285);ctx.stroke();ctx.fillStyle=goldFill(1310,1355);ctx.font='900 30px Impact,Arial,sans-serif';ctx.fillText('POWER FLAG LEAGUE',540,1340);ctx.fillStyle='rgba(215,173,78,.65)';ctx.font='700 13px Arial,sans-serif';ctx.fillText('PLAY WITH POWER',540,1372);
- const clean=s=>String(s||'EQUIPO').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');const link=document.createElement('a');link.download=`POWER-RESULTADO-${clean(hn)}-${Number(m.home_score)||0}-${Number(m.away_score)||0}-${clean(an)}.png`;link.href=canvas.toDataURL('image/png');link.click();
+ const clean=s=>String(s||'EQUIPO').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');const filename=`POWER-RESULTADO-${clean(hn)}-${Number(m.home_score)||0}-${Number(m.away_score)||0}-${clean(an)}.png`;const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('El navegador no pudo preparar el PNG.')),'image/png'));const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
 
 $('createResultImage').addEventListener('click',async e=>{const b=e.currentTarget,m=matches.find(v=>String(v.id)===$('scoreForm').dataset.matchId);if(!m||m.status!=='completed'){say('Guarda primero el marcador final.',true);return;}b.disabled=true;b.textContent='GENERANDO…';try{await createResultImage(m);$('resultImageFeedback').textContent='Imagen del resultado generada.';}catch(err){$('resultImageFeedback').textContent='No se pudo generar la imagen: '+err.message;}finally{b.disabled=false;b.textContent='GENERAR IMAGEN DEL RESULTADO';}});
